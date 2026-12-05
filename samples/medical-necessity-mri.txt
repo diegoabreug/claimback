@@ -1,0 +1,23 @@
+Northwind Health Plan
+Employer Group Benefits - Claims Department
+PO Box 4410, Springfield, IL 62701
+
+NOTICE OF ADVERSE BENEFIT DETERMINATION
+
+Date of Notice: March 2, 2026
+Member: Jordan Rivera
+Member ID: NWH8842210
+Date of Birth: 04/17/1988
+Group Plan: Lakeshore Logistics Inc. Employee Health Plan
+Claim Number: NWH-2026-0318842
+Provider: Midwest Spine & Imaging Center
+Date of Service: February 10, 2026
+Service Denied: MRI of the lumbar spine without contrast (CPT 72148)
+Billed Amount: $2,450.00
+Adjustment: CO-50
+
+Reason for Denial: The requested imaging is not medically necessary because the records do not show six weeks of conservative therapy before imaging.
+
+We reviewed this claim using our clinical policy for advanced spine imaging. This plan is governed by ERISA. You have the right to appeal this decision. You also have the right to request, free of charge, copies of documents relevant to your claim. For questions, call Member Services at 1-800-555-0142 or email appeals@northwind-health.example.
+
+Your Summary Plan Description explains the appeal process.

@@ -1,0 +1,15 @@
+Sunrise Medicare Advantage Plan (HMO)
+Integrated Denial Notice
+
+Notice Date: October 14, 2026
+Member: Patricia Okafor
+Member ID: SMA55201934
+Claim Number: SMA-IR-77120
+Service Requested: Continued inpatient rehabilitation facility stay after hip replacement
+Date of Service: October 9, 2026
+Billed Amount: $18,300.00
+Code: CO-197
+
+Reason for Denial: Prior authorization was not obtained for the inpatient rehabilitation admission, and the plan determined the member can continue therapy at a skilled nursing facility.
+
+You are currently receiving inpatient care. If you think waiting for a standard decision could seriously harm your health, ask for a fast (expedited) reconsideration. You must request a reconsideration within 65 days from the date of this notice. Call 1-888-555-0199 (TTY 711).

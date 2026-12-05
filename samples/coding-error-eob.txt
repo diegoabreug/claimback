@@ -1,0 +1,17 @@
+Bluecrest Health Plan
+Explanation of Benefits
+
+Statement Date: January 22, 2026
+Patient: Chris Walker
+Member ID: BCH-4410-9921
+Group: Northgate County Teachers Employer Plan
+Claim Number: BCH0122-55678
+Provider: Oak Street Family Medicine
+Date of Service: January 6, 2026
+Service Denied: Office visit with separate procedure (removal of skin lesion) on the same day
+Billed Amount: $685.00
+Code: CO-16
+
+Reason for Denial: Claim lacks information or has a billing error. The procedure code is missing a required modifier.
+
+Contact your provider's billing office. A corrected claim may be submitted.

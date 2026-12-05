@@ -1,0 +1,14 @@
+Evergreen Mutual Health Insurance Company
+Group Health Plan for employees of Cascade Software LLC (ERISA plan)
+
+Date of Notice: June 5, 2026
+Subscriber: Alex Morgan
+Subscriber ID: EMH-77-120-554
+Claim Number: EMH26-0605-1187
+Date of Service: May 12, 2026
+Service Denied: Transcranial magnetic stimulation (TMS) therapy, 36 sessions, for treatment-resistant major depressive disorder
+Billed Amount: $11,880.00
+
+Reason for Denial: The requested treatment is considered experimental or investigational under the plan's medical policy and is excluded from coverage.
+
+Please submit any appeal by December 2, 2026. Include any additional medical records or a statement from your treating provider.

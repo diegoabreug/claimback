@@ -1,0 +1,17 @@
+Pioneer Marketplace Health
+Individual Plan - Silver 70 HMO (purchased through HealthCare.gov)
+
+Explanation of Benefits - THIS IS NOT A BILL
+
+Date of Notice: 2026-08-20
+Member: Samuel Chen
+Policy Number: PMH-301-449-02
+Claim Number: PMH88317204
+Provider: Valley Regional Emergency Physicians
+Date of Service: 2026-07-29
+Service Denied: Emergency department visit, level 5, and CT scan of the abdomen
+Billed Amount: $6,812.40
+
+Reason for Denial: The provider is out-of-network for your plan. Services from out-of-network providers are not covered except as described in your plan documents. You may be responsible for the full billed amount.
+
+To appeal, write to Pioneer Marketplace Health Appeals within 180 days of this notice.

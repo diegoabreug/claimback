@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClaimBack: appeal a denied health insurance claim</title>
+<style>
+  :root {
+    --bg: #f6f5f1; --panel: #fff; --ink: #1d2321; --muted: #5f6b66; --line: #e2e0d8;
+    --accent: #1f6f5c; --accent-ink: #fff; --warn: #a4471b; --warn-bg: #fbeee6; --ok-bg: #e7f3ee;
+    --radius: 10px; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #141816; --panel: #1c211f; --ink: #e8ece9; --muted: #9aa6a0; --line: #2d3532;
+            --accent: #5cc3a5; --accent-ink: #0d1412; --warn: #f0a07a; --warn-bg: #3a261c; --ok-bg: #18302a; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); }
+  header, main, footer { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+  header { padding-top: 40px; }
+  h1 { font-size: 2rem; margin: 0 0 6px; letter-spacing: -0.02em; }
+  h2 { font-size: 1.05rem; margin: 0 0 12px; }
+  .lede { color: var(--muted); margin: 0 0 28px; max-width: 640px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; margin-bottom: 18px; }
+  label { font-weight: 600; display: block; margin-bottom: 6px; }
+  textarea { width: 100%; min-height: 220px; padding: 12px; border: 1px solid var(--line); border-radius: 8px;
+             font: 14px/1.5 var(--mono); background: var(--bg); color: var(--ink); resize: vertical; }
+  textarea.notes { min-height: 72px; font-family: inherit; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-top: 14px; }
+  button { font: inherit; font-weight: 600; border-radius: 8px; padding: 10px 18px; cursor: pointer;
+           border: 1px solid var(--line); background: var(--panel); color: var(--ink); }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  button:disabled { opacity: .6; cursor: progress; }
+  .hint { color: var(--muted); font-size: .9rem; }
+  .badge { display: inline-block; font-size: .78rem; font-weight: 600; padding: 2px 8px; border-radius: 99px;
+           background: var(--ok-bg); color: var(--accent); }
+  .badge.warn { background: var(--warn-bg); color: var(--warn); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+  .fact { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+  .fact span { display: block; font-size: .78rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .deadline { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid var(--line); }
+  .deadline:first-of-type { border-top: 0; }
+  .deadline .days { font-weight: 700; white-space: nowrap; }
+  .deadline .days.soon { color: var(--warn); }
+  .letter { white-space: pre-wrap; font: 15px/1.65 Georgia, "Times New Roman", serif; border: 1px solid var(--line);
+            border-radius: 8px; padding: 22px; background: var(--bg); }
+  .cite { font: 600 .75rem var(--mono); color: var(--accent); cursor: help; border-bottom: 1px dotted; }
+  .cite.bad { color: var(--warn); }
+  details { border-top: 1px solid var(--line); padding: 10px 0; }
+  summary { cursor: pointer; font-weight: 600; }
+  ul.clean { padding-left: 18px; margin: 0; }
+  .error { background: var(--warn-bg); color: var(--warn); border-radius: 8px; padding: 12px; margin-top: 12px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 760px) { .two { grid-template-columns: 1fr; } }
+  [hidden] { display: none !important; }
+  footer { color: var(--muted); font-size: .85rem; padding: 20px 20px 48px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>ClaimBack</h1>
+  <p class="lede">Paste or upload a health insurance denial. ClaimBack pulls out the key facts,
+    works out your appeal deadlines, and drafts an appeal letter grounded in cited appeal rules.
+    <span id="mode" class="badge" hidden></span></p>
+</header>
+
+<main>
+  <section class="panel">
+    <form id="form">
+      <label for="text">Denial letter or Explanation of Benefits</label>
+      <textarea id="text" name="text" placeholder="Paste the text of your denial letter here..."></textarea>
+      <div class="row">
+        <input type="file" id="file" name="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt">
+        <button type="button" id="sample">Load a sample denial</button>
+      </div>
+      <label for="notes" style="margin-top:16px">Anything the letter doesn't say? <span class="hint">(optional)</span></label>
+      <textarea id="notes" name="notes" class="notes"
+        placeholder="e.g. I did 8 weeks of physical therapy before the MRI and the pain got worse."></textarea>
+      <div class="row">
+        <button class="primary" id="go" type="submit">Analyze and draft my appeal</button>
+        <span class="hint">Names, member IDs, SSNs and contact details in pasted text are redacted before anything is sent to the AI.</span>
+      </div>
+      <div id="error" class="error" hidden></div>
+    </form>
+  </section>
+
+  <div id="results" hidden>
+    <section class="panel">
+      <h2>What the letter says</h2>
+      <div class="grid" id="facts"></div>
+      <p class="hint" id="reason" style="margin-bottom:0"></p>
+    </section>
+
+    <div class="two">
+      <section class="panel">
+        <h2>Your deadlines</h2>
+        <div id="deadlines"></div>
+      </section>
+      <section class="panel">
+        <h2>Evidence to gather</h2>
+        <ul class="clean" id="evidence"></ul>
+        <h2 style="margin-top:18px">Next steps</h2>
+        <ul class="clean" id="steps"></ul>
+      </section>
+    </div>
+
+    <section class="panel">
+      <div class="row" style="justify-content:space-between;margin:0 0 12px">
+        <h2 style="margin:0">Draft appeal letter <span id="citecheck" class="badge"></span></h2>
+        <div class="row" style="margin:0">
+          <button type="button" id="copy">Copy</button>
+          <button type="button" id="download">Download .txt</button>
+        </div>
+      </div>
+      <div class="letter" id="letter"></div>
+      <p class="hint">Fill in every [BRACKETED] placeholder before sending. Hover a citation to see its source.</p>
+    </section>
+
+    <section class="panel">
+      <h2>Sources used</h2>
+      <div id="sources"></div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  ClaimBack gives general information, not legal or medical advice. Check your plan documents and
+  confirm deadlines with your insurer. Use synthetic or your own data only.
+</footer>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pretty = (s) => String(s ?? "").replaceAll("_", " ");
+const money = (n) => n == null ? "-" : n.toLocaleString("en-US", {style: "currency", currency: "USD"});
+let lastLetter = "";
+
+fetch("/api/health").then(r => r.json()).then(h => {
+  if (h.demo_mode) { const m = $("mode"); m.textContent = "Demo mode: offline rules, no AI"; m.classList.add("warn"); m.hidden = false; }
+});
+
+$("sample").onclick = async () => {
+  const r = await fetch("/api/sample"); $("text").value = (await r.json()).text;
+};
+
+$("form").onsubmit = async (e) => {
+  e.preventDefault();
+  const fd = new FormData($("form"));
+  if (!$("file").files.length) fd.delete("file");
+  $("go").disabled = true; $("go").textContent = "Reading your denial..."; $("error").hidden = true;
+  try {
+    const r = await fetch("/api/analyze", {method: "POST", body: fd});
+    const body = await r.json();
+    if (!r.ok) throw new Error(body.detail?.[0]?.msg || body.detail || "Something went wrong.");
+    render(body);
+  } catch (err) {
+    $("error").textContent = err.message; $("error").hidden = false;
+  } finally {
+    $("go").disabled = false; $("go").textContent = "Analyze and draft my appeal";
+  }
+};
+
+function render(res) {
+  const ex = res.extraction;
+  const facts = [
+    ["Insurer", ex.insurer], ["Plan type", pretty(ex.plan_type)], ["Claim number", ex.claim_number],
+    ["Denied service", ex.service_description], ["Billed", money(ex.billed_amount)],
+    ["Denial type", pretty(ex.denial_category) + (ex.denial_reason_code ? ` (${ex.denial_reason_code})` : "")],
+  ];
+  $("facts").innerHTML = facts.map(([k, v]) => `<div class="fact"><span>${k}</span>${esc(v || "-")}</div>`).join("");
+  $("reason").innerHTML = `<b>Stated reason:</b> "${esc(ex.denial_reason_text)}"`;
+
+  $("deadlines").innerHTML = res.deadlines.map(d => {
+    const days = d.days_left == null ? "" :
+      `<span class="days ${d.days_left <= 14 ? "soon" : ""}">${d.days_left < 0 ? "passed" : d.days_left + " days left"}</span>`;
+    return `<div class="deadline"><div><b>${esc(d.label)}</b>${d.due ? " - " + esc(d.due) : ""}
+      <div class="hint">${esc(d.basis)}</div></div>${days}</div>`;
+  }).join("");
+
+  $("evidence").innerHTML = res.draft.evidence_checklist.map(i =>
+    `<li><b>${esc(i.item)}</b> <span class="hint">(${esc(i.who_provides)})</span><br>${esc(i.why)}</li>`).join("");
+  $("steps").innerHTML = res.draft.next_steps.map(s => `<li>${esc(s)}</li>`).join("");
+
+  const byId = Object.fromEntries(res.passages.map(p => [p.id, p]));
+  lastLetter = res.draft.letter;
+  $("letter").innerHTML = esc(res.draft.letter).replace(/\[(S\d+)\]/g, (m, id) => {
+    const p = byId[id];
+    return p ? `<span class="cite" title="${esc(p.heading)}">[${id}]</span>`
+             : `<span class="cite bad" title="Unknown source">[${id}]</span>`;
+  });
+  const ok = res.citation_check.invalid.length === 0 && !res.citation_check.uncited_letter;
+  $("citecheck").textContent = ok ? "All citations verified" : "Check citations";
+  $("citecheck").className = "badge" + (ok ? "" : " warn");
+
+  $("sources").innerHTML = res.passages.map(p =>
+    `<details><summary>[${p.id}] ${esc(p.heading)} <span class="hint">${esc(p.source)}</span></summary>
+     <p>${esc(p.text)}</p></details>`).join("");
+
+  $("results").hidden = false;
+  $("results").scrollIntoView({behavior: "smooth"});
+}
+
+$("copy").onclick = () => navigator.clipboard.writeText(lastLetter);
+$("download").onclick = () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([lastLetter], {type: "text/plain"}));
+  a.download = "appeal-letter.txt"; a.click();
+};
+</script>
+</body>
+</html>
