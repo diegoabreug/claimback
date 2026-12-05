@@ -1,0 +1,56 @@
+{
+  "client": "demo",
+  "cases": 6,
+  "seconds": 0.0,
+  "extraction": {
+    "appeal_deadline_stated": 0.833,
+    "billed_amount": 1.0,
+    "claim_number": 1.0,
+    "denial_category": 1.0,
+    "denial_date": 0.667,
+    "denial_reason_code": 1.0,
+    "insurer": 1.0,
+    "is_urgent": 1.0,
+    "plan_type": 1.0,
+    "service_date": 1.0
+  },
+  "draft": {
+    "citations_valid": 1.0,
+    "has_evidence_checklist": 1.0,
+    "no_name_leak": 1.0,
+    "quotes_claim_number": 1.0
+  },
+  "per_case": [
+    {
+      "file": "medical-necessity-mri.txt",
+      "misses": []
+    },
+    {
+      "file": "prior-auth-inpatient-rehab.txt",
+      "misses": []
+    },
+    {
+      "file": "out-of-network-emergency.txt",
+      "misses": []
+    },
+    {
+      "file": "experimental-therapy.txt",
+      "misses": [
+        "appeal_deadline_stated"
+      ]
+    },
+    {
+      "file": "medicaid-not-covered.txt",
+      "misses": [
+        "denial_date"
+      ]
+    },
+    {
+      "file": "coding-error-eob.txt",
+      "misses": [
+        "denial_date"
+      ]
+    }
+  ],
+  "extraction_overall": 0.95
+}

@@ -1,0 +1,101 @@
+{
+  "description": "Gold labels for the synthetic denial letters in /samples. All people and insurers are fictional.",
+  "cases": [
+    {
+      "file": "medical-necessity-mri.txt",
+      "patient_name": "Jordan Rivera",
+      "expected": {
+        "insurer": "Northwind",
+        "plan_type": "employer",
+        "denial_category": "medical_necessity",
+        "claim_number": "NWH-2026-0318842",
+        "denial_reason_code": "CO-50",
+        "denial_date": "2026-03-02",
+        "service_date": "2026-02-10",
+        "billed_amount": 2450.0,
+        "appeal_deadline_stated": null,
+        "is_urgent": false
+      }
+    },
+    {
+      "file": "prior-auth-inpatient-rehab.txt",
+      "patient_name": "Patricia Okafor",
+      "expected": {
+        "insurer": "Sunrise",
+        "plan_type": "medicare_advantage",
+        "denial_category": "prior_authorization",
+        "claim_number": "SMA-IR-77120",
+        "denial_reason_code": "CO-197",
+        "denial_date": "2026-10-14",
+        "service_date": "2026-10-09",
+        "billed_amount": 18300.0,
+        "appeal_deadline_stated": null,
+        "is_urgent": true
+      }
+    },
+    {
+      "file": "out-of-network-emergency.txt",
+      "patient_name": "Samuel Chen",
+      "expected": {
+        "insurer": "Pioneer",
+        "plan_type": "aca_marketplace",
+        "denial_category": "out_of_network",
+        "claim_number": "PMH88317204",
+        "denial_reason_code": null,
+        "denial_date": "2026-08-20",
+        "service_date": "2026-07-29",
+        "billed_amount": 6812.4,
+        "appeal_deadline_stated": null,
+        "is_urgent": false
+      }
+    },
+    {
+      "file": "experimental-therapy.txt",
+      "patient_name": "Alex Morgan",
+      "expected": {
+        "insurer": "Evergreen",
+        "plan_type": "employer",
+        "denial_category": "experimental",
+        "claim_number": "EMH26-0605-1187",
+        "denial_reason_code": null,
+        "denial_date": "2026-06-05",
+        "service_date": "2026-05-12",
+        "billed_amount": 11880.0,
+        "appeal_deadline_stated": "2026-12-02",
+        "is_urgent": false
+      }
+    },
+    {
+      "file": "medicaid-not-covered.txt",
+      "patient_name": "Maria Delgado",
+      "expected": {
+        "insurer": "Lakeside",
+        "plan_type": "medicaid",
+        "denial_category": "not_covered",
+        "claim_number": "LCH-2026-554120",
+        "denial_reason_code": "CO-96",
+        "denial_date": "2026-11-03",
+        "service_date": "2026-10-21",
+        "billed_amount": 1140.0,
+        "appeal_deadline_stated": null,
+        "is_urgent": false
+      }
+    },
+    {
+      "file": "coding-error-eob.txt",
+      "patient_name": "Chris Walker",
+      "expected": {
+        "insurer": "Bluecrest",
+        "plan_type": "employer",
+        "denial_category": "coding_error",
+        "claim_number": "BCH0122-55678",
+        "denial_reason_code": "CO-16",
+        "denial_date": "2026-01-22",
+        "service_date": "2026-01-06",
+        "billed_amount": 685.0,
+        "appeal_deadline_stated": null,
+        "is_urgent": false
+      }
+    }
+  ]
+}
