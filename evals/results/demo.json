@@ -1,5 +1,6 @@
 {
   "client": "demo",
+  "model": "demo",
   "cases": 6,
   "seconds": 0.0,
   "extraction": {

@@ -56,7 +56,7 @@ More detail in [docs/architecture.md](docs/architecture.md).
 - **The model never computes deadlines.** A wrong date can cost a patient their appeal rights, so deadline math is deterministic, cited and unit tested.
 - **Grounded generation with verified citations.** The drafting prompt allows legal claims only when a numbered source supports them, and the pipeline flags any citation that doesn't match a real source.
 - **Privacy by default.** Text is redacted locally first. The eval suite checks that patient names never reach the letter.
-- **Swappable model layer.** Everything talks to an `LLMClient` protocol. The Claude client is the product; an offline rule-based client powers demo mode and the test suite.
+- **Swappable model layer.** Everything talks to an `LLMClient` protocol with three backends: Claude (best quality, reads PDFs and photos), a local open model through Ollama (free and fully private), and an offline rule-based client for demo mode and tests. The same eval suite scores all three.
 - **Resilient API usage.** Typed structured outputs, explicit handling of refusals and truncated output, and server-side model fallbacks.
 
 ## Quickstart
@@ -74,6 +74,18 @@ uvicorn claimback.api:app --reload
 Open http://localhost:8000 and click **Load a sample denial**.
 
 With no API key the app runs in **demo mode**: a rule-based client that works fully offline, so anyone can try the UI.
+
+### Run fully local with an open model (free, private)
+
+ClaimBack can run on an open-weight model through [Ollama](https://ollama.com), so no document ever leaves your computer. Hermes 3 8B runs on a laptop GPU with 8 GB of VRAM.
+
+```bash
+ollama pull hermes3:8b
+CLAIMBACK_PROVIDER=ollama uvicorn claimback.api:app      # or set it in .env
+claimback analyze samples/medical-necessity-mri.txt --provider ollama
+```
+
+Set `CLAIMBACK_LOCAL_MODEL` to try another model (for example `llama3.1:8b` or `qwen2.5:14b`). The local client uses Ollama's JSON-schema structured outputs and validates every reply against the same Pydantic models as the Claude client, retrying once on invalid output. It reads text only; PDFs and photos need the Claude provider.
 
 ### Command line
 
@@ -99,20 +111,28 @@ ClaimBack ships with an eval suite over synthetic denial letters in [`samples/`]
 
 ```bash
 python evals/run_evals.py --client demo     # offline baseline, free
-python evals/run_evals.py --client claude   # real model, needs ANTHROPIC_API_KEY
+python evals/run_evals.py --client ollama   # local open model, free
+python evals/run_evals.py --client claude   # Claude, needs ANTHROPIC_API_KEY
 ```
 
 It scores field-level extraction accuracy and four checks on each draft: citations valid, evidence checklist present, claim number quoted, and no patient-name leak.
 
-Current results for the offline baseline (6 cases):
+Current results (6 cases):
 
-| Metric | Demo baseline |
-|---|---|
-| Extraction accuracy (10 fields) | 95% |
-| Citations valid | 100% |
-| No patient-name leak | 100% |
+| Metric | Rule-based demo | Hermes 3 8B (local, Ollama) | Claude |
+|---|---|---|---|
+| Extraction accuracy (10 fields) | 95% | 90% | [pending](https://github.com/diegoabreug/claimback/issues/2) |
+| Citations valid | 100% | 100% | pending |
+| Evidence checklist present | 100% | 100% | pending |
+| Claim number quoted in letter | 100% | 33% | pending |
+| No patient-name leak | 100% | 100% | pending |
+| Time for all 6 cases | <1 s | 279 s (RTX 5050 laptop GPU) | pending |
 
-The rule-based baseline was written against these same samples, so it is an upper bound for rules, not a fair benchmark. Harder held-out cases (scanned PDFs, OCR noise, unusual layouts) are the next step on the [roadmap](https://github.com/diegoabreug/claimback/issues).
+How to read this:
+
+- **The rule-based baseline was written against these same samples**, so its score is an upper bound for rules, not a fair benchmark. It breaks on any layout it hasn't seen. Harder held-out cases (scanned PDFs, OCR noise, unusual layouts) are next on the [roadmap](https://github.com/diegoabreug/claimback/issues/1).
+- **Hermes 3 8B's main weaknesses:** it turns relative deadlines ("within 60 days") into an invented `appeal_deadline_stated` date (33% on that field), and its letters often leave out the claim number. Both are prompt or post-processing fixes to try next.
+- **The eval caught an integration bug.** The first local run scored 37%. Ollama's grammar-constrained decoding treated optional schema fields as skippable, and the model left out insurer, dates, amounts and claim numbers entirely. Marking every field as required (while still allowing `null`) raised extraction to 90% with no prompt changes. See [`local.py`](claimback/local.py).
 
 ## Development
 
