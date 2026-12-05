@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -19,18 +20,24 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from claimback.demo import HeuristicClient  # noqa: E402
+from claimback.config import load_env, make_client  # noqa: E402
 from claimback.evaluation import FIELDS, score_draft, score_extraction, summarize  # noqa: E402
-from claimback.llm import ClaudeClient  # noqa: E402
 from claimback.pipeline import analyze  # noqa: E402
 
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--client", choices=["demo", "claude"], default="demo")
+    parser.add_argument("--client", choices=["demo", "claude", "ollama"], default="demo")
     args = parser.parse_args()
 
-    llm = HeuristicClient() if args.client == "demo" else ClaudeClient()
+    load_env(ROOT / ".env")
+    if args.client == "claude" and not (
+        os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN")
+    ):
+        sys.exit("No ANTHROPIC_API_KEY found. Add it to .env (see .env.example).")
+
+    llm = make_client(args.client)
+    label = getattr(llm, "model", args.client)
     cases = json.loads((ROOT / "evals" / "expected.json").read_text(encoding="utf-8"))["cases"]
 
     extraction_rows, draft_rows, per_case = [], [], []
@@ -48,6 +55,7 @@ def main() -> int:
 
     report = {
         "client": args.client,
+        "model": label,
         "cases": len(cases),
         "seconds": round(time.perf_counter() - started, 1),
         "extraction": summarize(extraction_rows),
@@ -61,7 +69,7 @@ def main() -> int:
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
 
-    print(f"\n| Field | {args.client} |\n|---|---|")
+    print(f"\n| Field | {label} |\n|---|---|")
     for f in FIELDS:
         print(f"| {f} | {report['extraction'][f]:.0%} |")
     print(f"| **extraction overall** | **{overall:.0%}** |")

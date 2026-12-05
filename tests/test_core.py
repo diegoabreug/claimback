@@ -1,5 +1,7 @@
+import os
 from datetime import date
 
+from claimback.config import load_env
 from claimback.deadlines import compute_deadlines
 from claimback.models import DenialCategory, DenialExtraction, PlanType
 from claimback.redact import redact
@@ -121,3 +123,30 @@ def test_for_denial_routes_by_plan_and_category():
     headings = [p.heading for p in r.for_denial(ex)]
     assert "Medicare Advantage reconsideration" in headings
     assert "Prior authorization denials" in headings
+
+
+# --- .env loading ------------------------------------------------------------
+
+
+def test_load_env_sets_missing_vars_only(tmp_path, monkeypatch):
+    env = tmp_path / ".env"
+    env.write_text(
+        "# comment\nCB_NEW='abc'\nexport CB_EXPORTED=1\nCB_EMPTY=\nCB_SET=from-file\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("CB_SET", "from-shell")
+    for name in ("CB_NEW", "CB_EXPORTED", "CB_EMPTY"):
+        monkeypatch.delenv(name, raising=False)
+
+    loaded = load_env(env)
+
+    assert sorted(loaded) == ["CB_EXPORTED", "CB_NEW"]
+    assert os.environ["CB_NEW"] == "abc"
+    assert os.environ["CB_SET"] == "from-shell"
+    assert "CB_EMPTY" not in os.environ
+    for name in loaded:
+        monkeypatch.delenv(name)
+
+
+def test_load_env_missing_file_is_a_no_op(tmp_path):
+    assert load_env(tmp_path / "nope.env") == []

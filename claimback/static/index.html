@@ -136,7 +136,11 @@ const money = (n) => n == null ? "-" : n.toLocaleString("en-US", {style: "curren
 let lastLetter = "";
 
 fetch("/api/health").then(r => r.json()).then(h => {
-  if (h.demo_mode) { const m = $("mode"); m.textContent = "Demo mode: offline rules, no AI"; m.classList.add("warn"); m.hidden = false; }
+  const m = $("mode");
+  if (h.provider === "demo") { m.textContent = "Demo mode: offline rules, no AI"; m.classList.add("warn"); }
+  else if (h.provider === "ollama") { m.textContent = "Local model: nothing leaves this computer"; }
+  else { m.textContent = "Powered by Claude"; }
+  m.hidden = false;
 });
 
 $("sample").onclick = async () => {

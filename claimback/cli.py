@@ -7,9 +7,9 @@ import mimetypes
 import sys
 from pathlib import Path
 
-from .api import demo_mode
-from .demo import HeuristicClient
-from .llm import ClaudeClient
+from .config import PROVIDERS, load_env, make_client
+from .llm import RefusalError
+from .local import LocalModelError
 from .pipeline import analyze
 
 
@@ -20,8 +20,14 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("path", type=Path, help="Denial letter: .txt, .pdf, .png or .jpg")
     a.add_argument("--notes", help="Extra context from the patient (treatments tried, etc.)")
     a.add_argument("--json", action="store_true", help="Print the full result as JSON.")
-    a.add_argument("--demo", action="store_true", help="Use the offline demo client.")
+    a.add_argument(
+        "--provider",
+        choices=PROVIDERS,
+        help="Model backend (default: CLAIMBACK_PROVIDER, else Claude if a key is set, else demo).",
+    )
+    a.add_argument("--demo", action="store_true", help="Shortcut for --provider demo.")
     args = parser.parse_args(argv)
+    load_env()
 
     media_type = mimetypes.guess_type(args.path.name)[0] or "text/plain"
     text = document = None
@@ -30,10 +36,14 @@ def main(argv: list[str] | None = None) -> int:
     else:
         document = args.path.read_bytes()
 
-    llm = HeuristicClient() if args.demo or demo_mode() else ClaudeClient()
-    result = analyze(
-        llm, text=text, document=document, media_type=media_type, patient_notes=args.notes
-    )
+    llm = make_client("demo" if args.demo else args.provider)
+    try:
+        result = analyze(
+            llm, text=text, document=document, media_type=media_type, patient_notes=args.notes
+        )
+    except (LocalModelError, RefusalError, ValueError) as e:
+        print(f"Error: {e}", file=sys.stderr)
+        return 1
 
     if args.json:
         print(result.model_dump_json(indent=2))
