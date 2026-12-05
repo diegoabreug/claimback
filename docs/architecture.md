@@ -1,0 +1,38 @@
+# Architecture
+
+## Request flow
+
+1. **Input.** `POST /api/analyze` accepts pasted text, a file (PDF, image or text) and optional
+   patient notes. The CLI (`claimback analyze`) calls the same pipeline.
+2. **Redaction** (`redact.py`). Text and notes pass through regex rules that replace
+   identifiers with tokens such as `[MEMBER_ID]`. Counts are returned so the UI can show what
+   was removed. PDFs and images are sent as-is; redacting them (OCR, then redaction) is on the
+   roadmap.
+3. **Extraction** (`llm.py`, `ClaudeClient.extract`). One structured-output call returns a
+   validated `DenialExtraction`. The prompt forbids guessing: absent fields stay `null`.
+4. **Deadlines** (`deadlines.py`). Pure functions map plan type and denial date to filing
+   windows, each with its legal basis. Unit tested with fixed dates.
+5. **Retrieval** (`retrieve.py`). The knowledge base in `claimback/knowledge/` is split into one
+   passage per `##` section. A BM25 query is built from the denial reason, the code, the
+   service, and terms for the plan type and denial category. Results are numbered `S1..Sk`.
+6. **Drafting** (`llm.py`, `ClaudeClient.draft`). A second structured-output call gets the
+   sources, the extracted facts, the deadlines and the notes, and returns an `AppealDraft`.
+7. **Verification** (`pipeline.check_citations`). Every `[S#]` in the letter must match a
+   passage the model was given. The result is returned and shown in the UI.
+
+## Why these choices
+
+| Choice | Reason |
+|---|---|
+| Deterministic deadlines | Correctness matters more than flexibility; dates are auditable. |
+| BM25 instead of embeddings | A small curated corpus; zero infrastructure; easy to debug. The `Retriever` interface allows a vector store later. |
+| Structured outputs | Typed, validated responses instead of parsing free text. |
+| `LLMClient` protocol | Lets the tests, evals and demo mode run without network access. |
+| Separate extraction and drafting calls | Each call has one job, a smaller prompt and its own effort level. |
+
+## Model usage
+
+- Model: `claude-opus-5-5` by default, overridable with `CLAIMBACK_MODEL`.
+- Extraction runs at `effort: low`; drafting at `effort: high`.
+- Server-side fallbacks are enabled, so a policy decline is retried on a fallback model inside
+  the same call. A remaining refusal raises `RefusalError`, and the API returns a 422.
