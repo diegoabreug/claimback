@@ -1,0 +1,105 @@
+"""Typed schemas shared by every stage of the pipeline."""
+
+from __future__ import annotations
+
+from datetime import date
+from enum import StrEnum
+
+from pydantic import BaseModel, Field
+
+
+class PlanType(StrEnum):
+    EMPLOYER = "employer"  # job-based plan (ERISA or non-federal governmental)
+    ACA_MARKETPLACE = "aca_marketplace"
+    MEDICARE_ADVANTAGE = "medicare_advantage"
+    MEDICAID = "medicaid"
+    UNKNOWN = "unknown"
+
+
+class DenialCategory(StrEnum):
+    MEDICAL_NECESSITY = "medical_necessity"
+    PRIOR_AUTHORIZATION = "prior_authorization"
+    OUT_OF_NETWORK = "out_of_network"
+    CODING_ERROR = "coding_error"
+    NOT_COVERED = "not_covered"
+    TIMELY_FILING = "timely_filing"
+    EXPERIMENTAL = "experimental"
+    OTHER = "other"
+
+
+class DenialExtraction(BaseModel):
+    """Structured facts pulled from a denial letter or Explanation of Benefits."""
+
+    insurer: str | None = Field(None, description="Name of the insurance company or plan.")
+    plan_type: PlanType = Field(
+        PlanType.UNKNOWN, description="Kind of coverage, inferred from the letter."
+    )
+    claim_number: str | None = None
+    service_description: str | None = Field(
+        None, description="What was denied, in plain words (e.g. 'MRI of the lumbar spine')."
+    )
+    service_date: date | None = None
+    denial_date: date | None = Field(None, description="Date the denial letter was issued.")
+    billed_amount: float | None = Field(None, description="Amount billed, in USD.")
+    denial_reason_code: str | None = Field(
+        None, description="Claim adjustment reason code if present, e.g. 'CO-50'."
+    )
+    denial_category: DenialCategory = DenialCategory.OTHER
+    denial_reason_text: str = Field(
+        ..., description="The insurer's stated reason, quoted or closely paraphrased."
+    )
+    appeal_deadline_stated: date | None = Field(
+        None, description="Appeal deadline if the letter states an explicit date."
+    )
+    is_urgent: bool = Field(
+        False, description="True if the letter concerns ongoing or urgent care."
+    )
+
+
+class Deadline(BaseModel):
+    label: str
+    due: date | None
+    days_left: int | None
+    basis: str
+
+
+class Passage(BaseModel):
+    """A chunk of the knowledge base, cited as [id] in drafts."""
+
+    id: str
+    source: str
+    heading: str
+    text: str
+    score: float = 0.0
+
+
+class EvidenceItem(BaseModel):
+    item: str = Field(..., description="Document or fact the patient should gather.")
+    why: str = Field(..., description="How it rebuts the denial reason.")
+    who_provides: str = Field(..., description="e.g. 'treating physician', 'you', 'the insurer'.")
+
+
+class AppealDraft(BaseModel):
+    letter: str = Field(..., description="Full appeal letter, with [S#] citations inline.")
+    cited_ids: list[str] = Field(default_factory=list, description="Passage ids cited.")
+    evidence_checklist: list[EvidenceItem] = Field(default_factory=list)
+    next_steps: list[str] = Field(default_factory=list)
+
+
+class CitationCheck(BaseModel):
+    valid: list[str]
+    invalid: list[str]
+    uncited_letter: bool
+
+    @property
+    def ok(self) -> bool:
+        return not self.invalid and not self.uncited_letter
+
+
+class AnalysisResult(BaseModel):
+    extraction: DenialExtraction
+    deadlines: list[Deadline]
+    passages: list[Passage]
+    draft: AppealDraft
+    citation_check: CitationCheck
+    redactions: dict[str, int] = Field(default_factory=dict)
