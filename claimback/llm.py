@@ -96,6 +96,26 @@ def format_sources(passages: list[Passage]) -> str:
     )
 
 
+def build_draft_prompt(
+    extraction: DenialExtraction,
+    passages: list[Passage],
+    deadlines: list[Deadline],
+    patient_notes: str | None,
+) -> str:
+    """User message for the drafting call, shared by every model client."""
+    return "\n\n".join(
+        [
+            f"<sources>\n{format_sources(passages)}\n</sources>",
+            f"<denial_facts>\n{extraction.model_dump_json(indent=2)}\n</denial_facts>",
+            "<deadlines>\n"
+            + json.dumps([d.model_dump(mode="json") for d in deadlines], indent=2)
+            + "\n</deadlines>",
+            f"<patient_notes>\n{patient_notes or '(none provided)'}\n</patient_notes>",
+            "Draft the appeal.",
+        ]
+    )
+
+
 class ClaudeClient:
     """`LLMClient` backed by the Claude API."""
 
@@ -153,17 +173,7 @@ class ClaudeClient:
         deadlines: list[Deadline],
         patient_notes: str | None = None,
     ) -> AppealDraft:
-        prompt = "\n\n".join(
-            [
-                f"<sources>\n{format_sources(passages)}\n</sources>",
-                f"<denial_facts>\n{extraction.model_dump_json(indent=2)}\n</denial_facts>",
-                "<deadlines>\n"
-                + json.dumps([d.model_dump(mode="json") for d in deadlines], indent=2)
-                + "\n</deadlines>",
-                f"<patient_notes>\n{patient_notes or '(none provided)'}\n</patient_notes>",
-                "Draft the appeal.",
-            ]
-        )
+        prompt = build_draft_prompt(extraction, passages, deadlines, patient_notes)
         return self._parse(
             system=DRAFT_SYSTEM,
             content=[{"type": "text", "text": prompt}],

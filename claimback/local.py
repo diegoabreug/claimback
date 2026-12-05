@@ -1,0 +1,146 @@
+"""`LLMClient` backed by a local model served by Ollama (default: Hermes 3 8B).
+
+Nothing leaves the machine, which makes this the most private way to run ClaimBack.
+Output is constrained with Ollama's JSON-schema structured outputs and then validated
+with the same Pydantic models the Claude client uses, with one retry on invalid output.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import urllib.error
+import urllib.request
+from typing import Any, TypeVar
+
+from pydantic import BaseModel, ValidationError
+
+from .llm import DRAFT_SYSTEM, EXTRACT_SYSTEM, build_draft_prompt
+from .models import AppealDraft, Deadline, DenialExtraction, Passage
+
+DEFAULT_LOCAL_MODEL = "hermes3:8b"
+DEFAULT_HOST = "http://localhost:11434"
+
+T = TypeVar("T", bound=BaseModel)
+
+
+class LocalModelError(RuntimeError):
+    """The local model server is unreachable or returned unusable output."""
+
+
+def inline_refs(schema: dict[str, Any]) -> dict[str, Any]:
+    """Resolve `$ref`s into `$defs` so grammar-based decoders get a flat schema."""
+    defs = schema.get("$defs", {})
+
+    def walk(node: Any) -> Any:
+        if isinstance(node, dict):
+            if "$ref" in node:
+                target = defs[node["$ref"].rsplit("/", 1)[-1]]
+                merged = {**target, **{k: v for k, v in node.items() if k != "$ref"}}
+                return walk(merged)
+            return {k: walk(v) for k, v in node.items() if k != "$defs"}
+        if isinstance(node, list):
+            return [walk(v) for v in node]
+        return node
+
+    return walk(schema)
+
+
+def require_all(schema: dict[str, Any]) -> dict[str, Any]:
+    """Mark every object property as required (nullable fields still accept null).
+
+    Grammar-constrained decoders treat non-required properties as optional and small
+    models then skip them entirely. Requiring every key forces an explicit answer.
+    """
+    if isinstance(schema, dict):
+        out = {k: require_all(v) for k, v in schema.items()}
+        if out.get("type") == "object" and "properties" in out:
+            out["required"] = list(out["properties"])
+        return out
+    if isinstance(schema, list):
+        return [require_all(v) for v in schema]
+    return schema
+
+
+def output_schema(model: type[BaseModel]) -> dict[str, Any]:
+    return require_all(inline_refs(model.model_json_schema()))
+
+
+class OllamaClient:
+    def __init__(
+        self,
+        model: str | None = None,
+        host: str | None = None,
+        timeout: float = 300.0,
+        max_attempts: int = 2,
+    ):
+        self.model = model or os.environ.get("CLAIMBACK_LOCAL_MODEL", DEFAULT_LOCAL_MODEL)
+        self.host = (host or os.environ.get("OLLAMA_HOST", DEFAULT_HOST)).rstrip("/")
+        if not self.host.startswith("http"):
+            self.host = f"http://{self.host}"
+        self.timeout = timeout
+        self.max_attempts = max_attempts
+
+    def _post(self, payload: dict[str, Any]) -> dict[str, Any]:
+        req = urllib.request.Request(
+            f"{self.host}/api/chat",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+                return json.loads(resp.read())
+        except urllib.error.HTTPError as e:
+            detail = e.read().decode("utf-8", "replace")[:300]
+            raise LocalModelError(f"Ollama returned {e.code}: {detail}") from e
+        except urllib.error.URLError as e:
+            raise LocalModelError(
+                f"Can't reach Ollama at {self.host}. Is it running? (`ollama serve`)"
+            ) from e
+
+    def _structured(self, *, system: str, user: str, schema: type[T]) -> T:
+        payload = {
+            "model": self.model,
+            "messages": [
+                {"role": "system", "content": system},
+                {"role": "user", "content": user},
+            ],
+            "format": output_schema(schema),
+            "stream": False,
+            "options": {"temperature": 0, "num_ctx": 8192},
+        }
+        last_error: Exception | None = None
+        for _ in range(self.max_attempts):
+            content = self._post(payload).get("message", {}).get("content", "")
+            try:
+                return schema.model_validate_json(content)
+            except ValidationError as e:
+                last_error = e
+        raise LocalModelError(f"{self.model} returned invalid {schema.__name__}: {last_error}")
+
+    def extract(
+        self,
+        *,
+        text: str | None = None,
+        document: bytes | None = None,
+        media_type: str | None = None,
+    ) -> DenialExtraction:
+        if document is not None:
+            raise ValueError("The local model reads text only. Paste the letter's text instead.")
+        if not text:
+            raise ValueError("Provide denial text.")
+        user = f"<denial_letter>\n{text}\n</denial_letter>\n\nExtract the denial facts as JSON."
+        return self._structured(system=EXTRACT_SYSTEM, user=user, schema=DenialExtraction)
+
+    def draft(
+        self,
+        *,
+        extraction: DenialExtraction,
+        passages: list[Passage],
+        deadlines: list[Deadline],
+        patient_notes: str | None = None,
+    ) -> AppealDraft:
+        user = build_draft_prompt(extraction, passages, deadlines, patient_notes)
+        return self._structured(
+            system=DRAFT_SYSTEM, user=f"{user} Reply as JSON.", schema=AppealDraft
+        )
