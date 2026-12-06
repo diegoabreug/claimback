@@ -107,16 +107,31 @@ class OllamaClient:
             ],
             "format": output_schema(schema),
             "stream": False,
-            "options": {"temperature": 0, "num_ctx": 8192},
         }
         last_error: Exception | None = None
-        for _ in range(self.max_attempts):
-            content = self._post(payload).get("message", {}).get("content", "")
+        for attempt in range(self.max_attempts):
+            payload["options"] = self._options(attempt)
             try:
+                content = self._post(payload).get("message", {}).get("content", "")
                 return schema.model_validate_json(content)
             except ValidationError as e:
                 last_error = e
+            except LocalModelError as e:
+                # Small models can loop under constrained decoding; Ollama then aborts.
+                if "repeat" not in str(e):
+                    raise
+                last_error = e
         raise LocalModelError(f"{self.model} returned invalid {schema.__name__}: {last_error}")
+
+    @staticmethod
+    def _options(attempt: int) -> dict[str, Any]:
+        """Deterministic first try; a retry nudges the model out of a repetition loop."""
+        options: dict[str, Any] = {"num_ctx": 8192, "num_predict": 2048}
+        if attempt == 0:
+            options["temperature"] = 0
+        else:
+            options.update(temperature=0.4, repeat_penalty=1.15)
+        return options
 
     def extract(
         self,

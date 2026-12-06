@@ -44,13 +44,22 @@ def main() -> int:
     started = time.perf_counter()
     for case in cases:
         text = (ROOT / "samples" / case["file"]).read_text(encoding="utf-8")
-        result = analyze(llm, text=text)
+        try:
+            result = analyze(llm, text=text)
+        except Exception as e:  # a failed case scores zero but doesn't stop the run
+            extraction_rows.append({f: False for f in FIELDS})
+            draft_rows.append({})
+            per_case.append({"file": case["file"], "error": f"{type(e).__name__}: {e}"})
+            print(f"{case['file']:<36} ERROR {type(e).__name__}: {e}")
+            continue
         ex = score_extraction(result.extraction, case["expected"])
-        dr = score_draft(result, case.get("patient_name"))
+        dr = score_draft(result, case.get("patient_name"), source_text=text)
         extraction_rows.append(ex)
         draft_rows.append(dr)
         misses = [k for k, ok in {**ex, **dr}.items() if not ok]
-        per_case.append({"file": case["file"], "misses": misses})
+        per_case.append(
+            {"file": case["file"], "misses": misses, "adjustments": result.adjustments}
+        )
         print(f"{case['file']:<36} {'ok' if not misses else 'missed: ' + ', '.join(misses)}")
 
     report = {
@@ -60,6 +69,7 @@ def main() -> int:
         "seconds": round(time.perf_counter() - started, 1),
         "extraction": summarize(extraction_rows),
         "draft": summarize(draft_rows),
+        "errors": sum("error" in c for c in per_case),
         "per_case": per_case,
     }
     overall = sum(report["extraction"].values()) / len(report["extraction"])

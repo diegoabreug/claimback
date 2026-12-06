@@ -57,6 +57,33 @@ def test_retries_once_on_invalid_output():
     assert len(client.payloads) == 2
 
 
+def test_retries_a_repetition_loop_with_a_nudge():
+    class Looping(Scripted):
+        def _post(self, payload):
+            self.payloads.append(dict(payload, options=dict(payload["options"])))
+            if len(self.payloads) == 1:
+                raise LocalModelError('Ollama returned 500: {"error":"token repeat limit reached"}')
+            return {"message": {"content": GOOD}}
+
+    client = Looping([])
+    assert client.extract(text="letter").plan_type.value == "employer"
+    first, second = (p["options"] for p in client.payloads)
+    assert first["temperature"] == 0
+    assert second["temperature"] > 0 and second["repeat_penalty"] > 1
+
+
+def test_other_server_errors_are_not_retried():
+    class Broken(Scripted):
+        def _post(self, payload):
+            self.payloads.append(payload)
+            raise LocalModelError("Ollama returned 404: model not found")
+
+    client = Broken([])
+    with pytest.raises(LocalModelError, match="404"):
+        client.extract(text="letter")
+    assert len(client.payloads) == 1
+
+
 def test_gives_up_after_max_attempts():
     client = Scripted(["{}", "{}"])
     with pytest.raises(LocalModelError):
