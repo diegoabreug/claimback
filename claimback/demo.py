@@ -8,8 +8,9 @@ client is the real product, and the eval suite measures how much better it does.
 from __future__ import annotations
 
 import re
-from datetime import date, datetime
+from datetime import date
 
+from .dates import DATE_PATTERN, parse_date
 from .models import (
     AppealDraft,
     Deadline,
@@ -19,9 +20,6 @@ from .models import (
     Passage,
     PlanType,
 )
-
-_DATE_FORMATS = ("%B %d, %Y", "%b %d, %Y", "%m/%d/%Y", "%Y-%m-%d")
-_DATE = r"([A-Z][a-z]+\.? \d{1,2}, \d{4}|\d{1,2}/\d{1,2}/\d{4}|\d{4}-\d{2}-\d{2})"
 
 _PLAN_RULES: list[tuple[PlanType, tuple[str, ...]]] = [
     (PlanType.MEDICARE_ADVANTAGE, ("medicare advantage", "reconsideration")),
@@ -41,21 +39,11 @@ _CATEGORY_RULES: list[tuple[DenialCategory, tuple[str, ...]]] = [
 ]
 
 
-def _parse_date(raw: str) -> date | None:
-    raw = raw.replace(".", "")
-    for fmt in _DATE_FORMATS:
-        try:
-            return datetime.strptime(raw, fmt).date()
-        except ValueError:
-            continue
-    return None
-
-
 def _labelled_date(text: str, *labels: str) -> date | None:
     for label in labels:
-        m = re.search(rf"(?i){label}[^\n:]*:?\s*{_DATE}", text)
+        m = re.search(rf"(?i){label}[^\n:]*:?\s*{DATE_PATTERN}", text)
         if m:
-            return _parse_date(m.group(1))
+            return parse_date(m.group(1))
     return None
 
 

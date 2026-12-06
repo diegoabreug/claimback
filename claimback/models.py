@@ -103,3 +103,7 @@ class AnalysisResult(BaseModel):
     draft: AppealDraft
     citation_check: CitationCheck
     redactions: dict[str, int] = Field(default_factory=dict)
+    adjustments: list[str] = Field(
+        default_factory=list,
+        description="Deterministic fixes applied to model output, e.g. a dropped ungrounded date.",
+    )

@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from .dates import dates_in
 from .models import AnalysisResult, DenialExtraction
 
 FIELDS = [
@@ -51,14 +52,30 @@ def score_extraction(pred: DenialExtraction, gold: dict[str, Any]) -> dict[str, 
     return out
 
 
-def score_draft(result: AnalysisResult, patient_name: str | None = None) -> dict[str, bool]:
+_PROMPT_LEAK = re.compile(
+    r"\[(?:denial_facts|sources|patient_notes|deadlines)\]|</?(?:source|denial_facts|sources)\b"
+)
+
+
+def score_draft(
+    result: AnalysisResult,
+    patient_name: str | None = None,
+    source_text: str | None = None,
+) -> dict[str, bool]:
     letter = result.draft.letter
     checks = {
+        "no_prompt_leak": not _PROMPT_LEAK.search(letter),
         "citations_valid": result.citation_check.ok,
         "has_evidence_checklist": bool(result.draft.evidence_checklist),
         "quotes_claim_number": bool(result.extraction.claim_number)
         and result.extraction.claim_number in letter,
+        # Did the model include it on its own, before the deterministic fallback?
+        "model_quoted_claim_number": "inserted_claim_number" not in result.adjustments,
     }
+    if source_text is not None:
+        # Every date in the letter must come from the denial or the deadline engine.
+        allowed = dates_in(source_text) | {d.due for d in result.deadlines if d.due}
+        checks["letter_dates_grounded"] = dates_in(letter) <= allowed
     if patient_name:
         # The name was redacted before the model saw it, so it must never appear.
         checks["no_name_leak"] = patient_name.lower() not in letter.lower()

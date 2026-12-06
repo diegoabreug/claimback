@@ -114,6 +114,7 @@
       </div>
       <div class="letter" id="letter"></div>
       <p class="hint">Fill in every [BRACKETED] placeholder before sending. Hover a citation to see its source.</p>
+      <ul class="clean hint" id="adjustments" hidden></ul>
     </section>
 
     <section class="panel">
@@ -195,6 +196,14 @@ function render(res) {
   const ok = res.citation_check.invalid.length === 0 && !res.citation_check.uncited_letter;
   $("citecheck").textContent = ok ? "All citations verified" : "Check citations";
   $("citecheck").className = "badge" + (ok ? "" : " warn");
+  const notes = {
+    inserted_claim_number: "ClaimBack added your claim number to the letter.",
+    dropped_ungrounded_appeal_deadline_stated: "Ignored an appeal deadline the AI reported that isn't written in your letter.",
+    dropped_ungrounded_denial_date: "Ignored a denial date the AI reported that isn't written in your letter.",
+    dropped_ungrounded_service_date: "Ignored a service date the AI reported that isn't written in your letter.",
+  };
+  $("adjustments").innerHTML = (res.adjustments || []).map(a => `<li>${esc(notes[a] || a)}</li>`).join("");
+  $("adjustments").hidden = !(res.adjustments || []).length;
 
   $("sources").innerHTML = res.passages.map(p =>
     `<details><summary>[${p.id}] ${esc(p.heading)} <span class="hint">${esc(p.source)}</span></summary>

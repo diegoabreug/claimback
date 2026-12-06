@@ -27,6 +27,8 @@ the facts needed to appeal. Rules:
 - Extract only what the document says. Leave a field null when it is absent; never guess
   claim numbers, dates, amounts or codes.
 - Dates are ISO 8601 (YYYY-MM-DD).
+- appeal_deadline_stated: only a calendar date printed in the letter as the appeal
+  deadline. A relative window such as "within 60 days" is null; never compute a date.
 - plan_type: "employer" for job-based coverage (mentions an employer, ERISA, or a Summary
   Plan Description); "aca_marketplace" for individual or Marketplace plans;
   "medicare_advantage"; "medicaid" (including state managed-care plans); otherwise "unknown".
@@ -49,6 +51,7 @@ Grounding rules:
   details, diagnoses, dates, names or test results. Where the letter needs something you
   don't have, write a bracketed placeholder such as [YOUR FULL NAME], [MEMBER ID] or
   [DESCRIBE PRIOR TREATMENTS TRIED].
+- Put the claim number in the letter's "Re:" line when it is known.
 - Quote the insurer's stated denial reason, then rebut it point by point.
 - Request the claim file and the clinical criteria used when the sources support it.
 - If the case is urgent, ask for an expedited appeal in the first paragraph.
