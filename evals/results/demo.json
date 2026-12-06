@@ -18,39 +18,51 @@
   "draft": {
     "citations_valid": 1.0,
     "has_evidence_checklist": 1.0,
+    "letter_dates_grounded": 1.0,
+    "model_quoted_claim_number": 1.0,
     "no_name_leak": 1.0,
+    "no_prompt_leak": 1.0,
     "quotes_claim_number": 1.0
   },
+  "errors": 0,
   "per_case": [
     {
       "file": "medical-necessity-mri.txt",
-      "misses": []
+      "misses": [],
+      "adjustments": []
     },
     {
       "file": "prior-auth-inpatient-rehab.txt",
-      "misses": []
+      "misses": [],
+      "adjustments": []
     },
     {
       "file": "out-of-network-emergency.txt",
-      "misses": []
+      "misses": [],
+      "adjustments": []
     },
     {
       "file": "experimental-therapy.txt",
       "misses": [
         "appeal_deadline_stated"
-      ]
+      ],
+      "adjustments": []
     },
     {
       "file": "medicaid-not-covered.txt",
       "misses": [
         "denial_date"
+      ],
+      "adjustments": [
+        "dropped_ungrounded_denial_date"
       ]
     },
     {
       "file": "coding-error-eob.txt",
       "misses": [
         "denial_date"
-      ]
+      ],
+      "adjustments": []
     }
   ],
   "extraction_overall": 0.95

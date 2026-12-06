@@ -2,66 +2,74 @@
   "client": "ollama",
   "model": "hermes3:8b",
   "cases": 6,
-  "seconds": 279.0,
+  "seconds": 113.7,
   "extraction": {
-    "appeal_deadline_stated": 0.333,
+    "appeal_deadline_stated": 1.0,
     "billed_amount": 1.0,
     "claim_number": 1.0,
     "denial_category": 0.833,
     "denial_date": 1.0,
-    "denial_reason_code": 1.0,
+    "denial_reason_code": 0.833,
     "insurer": 1.0,
-    "is_urgent": 0.833,
+    "is_urgent": 1.0,
     "plan_type": 1.0,
     "service_date": 1.0
   },
   "draft": {
-    "citations_valid": 1.0,
+    "citations_valid": 0.5,
     "has_evidence_checklist": 1.0,
+    "letter_dates_grounded": 1.0,
+    "model_quoted_claim_number": 1.0,
     "no_name_leak": 1.0,
-    "quotes_claim_number": 0.333
+    "no_prompt_leak": 1.0,
+    "quotes_claim_number": 1.0
   },
+  "errors": 0,
   "per_case": [
     {
       "file": "medical-necessity-mri.txt",
       "misses": [
         "denial_category",
-        "appeal_deadline_stated",
-        "quotes_claim_number"
-      ]
+        "denial_reason_code",
+        "citations_valid"
+      ],
+      "adjustments": []
     },
     {
       "file": "prior-auth-inpatient-rehab.txt",
-      "misses": [
-        "appeal_deadline_stated",
-        "is_urgent",
-        "quotes_claim_number"
+      "misses": [],
+      "adjustments": [
+        "dropped_ungrounded_appeal_deadline_stated"
       ]
     },
     {
       "file": "out-of-network-emergency.txt",
       "misses": [
-        "appeal_deadline_stated"
+        "citations_valid"
+      ],
+      "adjustments": [
+        "dropped_ungrounded_appeal_deadline_stated"
       ]
     },
     {
       "file": "experimental-therapy.txt",
-      "misses": [
-        "quotes_claim_number"
-      ]
+      "misses": [],
+      "adjustments": []
     },
     {
       "file": "medicaid-not-covered.txt",
       "misses": [
-        "appeal_deadline_stated"
+        "citations_valid"
+      ],
+      "adjustments": [
+        "dropped_ungrounded_appeal_deadline_stated"
       ]
     },
     {
       "file": "coding-error-eob.txt",
-      "misses": [
-        "quotes_claim_number"
-      ]
+      "misses": [],
+      "adjustments": []
     }
   ],
-  "extraction_overall": 0.9
+  "extraction_overall": 0.967
 }

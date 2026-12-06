@@ -115,24 +115,44 @@ python evals/run_evals.py --client ollama   # local open model, free
 python evals/run_evals.py --client claude   # Claude, needs ANTHROPIC_API_KEY
 ```
 
-It scores field-level extraction accuracy and four checks on each draft: citations valid, evidence checklist present, claim number quoted, and no patient-name leak.
+It scores field-level extraction accuracy and these checks on each draft:
+
+- citations valid (the letter cites at least one source, and only sources it was given)
+- every date in the letter appears in the denial or comes from the deadline engine
+- no internal prompt tags leaked into the letter
+- the claim number is included, and whether the model wrote it without the code fallback
+- an evidence checklist is present
+- no patient-name leak
 
 Current results (6 cases):
 
 | Metric | Rule-based demo | Hermes 3 8B (local, Ollama) | Claude |
 |---|---|---|---|
-| Extraction accuracy (10 fields) | 95% | 90% | [pending](https://github.com/diegoabreug/claimback/issues/2) |
-| Citations valid | 100% | 100% | pending |
-| Evidence checklist present | 100% | 100% | pending |
-| Claim number quoted in letter | 100% | 33% | pending |
-| No patient-name leak | 100% | 100% | pending |
-| Time for all 6 cases | <1 s | 279 s (RTX 5050 laptop GPU) | pending |
+| Extraction accuracy (10 fields) | 95% | 97% | [pending](https://github.com/diegoabreug/claimback/issues/2) |
+| Appeal deadline field correct | 83% | 100% | pending |
+| Citations valid | 100% | 50% | pending |
+| Letter dates grounded | 100% | 100% | pending |
+| Claim number written by the model | 100% | 100% | pending |
+| No prompt leak / no patient-name leak | 100% / 100% | 100% / 100% | pending |
+| Time for all 6 cases | <1 s | 114 s (RTX 5050 laptop GPU) | pending |
 
 How to read this:
 
 - **The rule-based baseline was written against these same samples**, so its score is an upper bound for rules, not a fair benchmark. It breaks on any layout it hasn't seen. Harder held-out cases (scanned PDFs, OCR noise, unusual layouts) are next on the [roadmap](https://github.com/diegoabreug/claimback/issues/1).
-- **Hermes 3 8B's main weaknesses:** it turns relative deadlines ("within 60 days") into an invented `appeal_deadline_stated` date (33% on that field), and its letters often leave out the claim number. Both are prompt or post-processing fixes to try next.
-- **The eval caught an integration bug.** The first local run scored 37%. Ollama's grammar-constrained decoding treated optional schema fields as skippable, and the model left out insurer, dates, amounts and claim numbers entirely. Marking every field as required (while still allowing `null`) raised extraction to 90% with no prompt changes. See [`local.py`](claimback/local.py).
+- **Hermes 3 8B's main remaining weakness is citations.** In half the letters it cites no source at all. It never invented a source id, but an uncited letter fails the grounding check. Results also vary slightly between runs, because GPU inference isn't perfectly deterministic and retries use a small temperature.
+
+### What the eval caught
+
+Each of these was found by the eval, fixed, and then measured again:
+
+| Problem | Fix | Result |
+|---|---|---|
+| Local extraction scored 37%: grammar-constrained decoding let the model skip optional fields entirely. | Mark every schema field required, still allowing `null`. | 37% → 90% |
+| The model turned "within 60 days" into an invented deadline date. | Prompt rule, plus a deterministic check that drops any extracted date not written in the letter ([`ground_dates`](claimback/pipeline.py)). | Deadline field 33% → 100%; the check still drops an invented date in 3 of 6 letters |
+| Letters left out the claim number. | Ask for it in the "Re:" line, with a code fallback that inserts it. | Written by the model in 2/6 → 6/6 letters |
+| One letter made the model loop until Ollama aborted. | Retry with a small temperature and repeat penalty, and cap the output length. | 0 errors; run time 279 s → 114 s |
+
+Every fix applied to model output is recorded in the API response (`adjustments`) and shown in the UI, so a patient can see what ClaimBack corrected.
 
 ## Development
 
