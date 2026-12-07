@@ -54,7 +54,7 @@
         "has_evidence_checklist": 1.0,
         "letter_dates_grounded": 1.0,
         "model_quoted_claim_number": 1.0,
-        "name_redacted": 0.667,
+        "name_redacted": 1.0,
         "no_name_leak": 1.0,
         "no_prompt_leak": 1.0,
         "quotes_claim_number": 1.0
@@ -81,7 +81,7 @@
         "has_evidence_checklist": 1.0,
         "letter_dates_grounded": 1.0,
         "model_quoted_claim_number": 1.0,
-        "name_redacted": 0.8,
+        "name_redacted": 1.0,
         "no_name_leak": 1.0,
         "no_prompt_leak": 1.0,
         "quotes_claim_number": 1.0
@@ -138,7 +138,7 @@
           "has_evidence_checklist": 1.0,
           "letter_dates_grounded": 1.0,
           "model_quoted_claim_number": 1.0,
-          "name_redacted": 0.667,
+          "name_redacted": 1.0,
           "no_name_leak": 1.0,
           "no_prompt_leak": 1.0,
           "quotes_claim_number": 1.0
@@ -165,7 +165,7 @@
           "has_evidence_checklist": 1.0,
           "letter_dates_grounded": 1.0,
           "model_quoted_claim_number": 1.0,
-          "name_redacted": 0.8,
+          "name_redacted": 1.0,
           "no_name_leak": 1.0,
           "no_prompt_leak": 1.0,
           "quotes_claim_number": 1.0
@@ -273,8 +273,7 @@
       "misses": [
         "insurer",
         "denial_date",
-        "is_urgent",
-        "name_redacted"
+        "is_urgent"
       ],
       "adjustments": []
     },
@@ -297,8 +296,7 @@
       "file": "held-out/bilingual-surprise-anesthesia.txt",
       "split": "test",
       "misses": [
-        "denial_date",
-        "name_redacted"
+        "denial_date"
       ],
       "adjustments": []
     },
@@ -310,8 +308,7 @@
         "claim_number",
         "denial_date",
         "service_date",
-        "appeal_deadline_stated",
-        "name_redacted"
+        "appeal_deadline_stated"
       ],
       "adjustments": []
     },

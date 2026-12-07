@@ -42,7 +42,7 @@ flowchart LR
 
 | Stage | Module | Notes |
 |---|---|---|
-| Redaction | [`redact.py`](claimback/redact.py) | Strips names, member IDs, SSNs, contact details and birth dates from text **before** it leaves the machine. |
+| Redaction | [`redact.py`](claimback/redact.py) | Strips names, member and account numbers, SSNs, contact details, street addresses, portal links and birth dates from text **before** it leaves the machine. Property-tested with Hypothesis. |
 | Extraction | [`llm.py`](claimback/llm.py) | Claude with structured outputs, validated against a typed Pydantic schema. Reads text, PDFs and photos. |
 | Deadlines | [`deadlines.py`](claimback/deadlines.py) | Pure functions: 180 days for job-based and Marketplace plans, 65 for Medicare Advantage, 60 for Medicaid, expedited and external review. |
 | Retrieval | [`retrieve.py`](claimback/retrieve.py) | Dependency-free BM25 over a curated knowledge base, routed by plan type and denial category. |
@@ -55,7 +55,7 @@ More detail in [docs/architecture.md](docs/architecture.md).
 
 - **The model never computes deadlines.** A wrong date can cost a patient their appeal rights, so deadline math is deterministic, cited and unit tested.
 - **Grounded generation with verified citations.** The drafting prompt allows legal claims only when a numbered source supports them, and the pipeline flags any citation that doesn't match a real source.
-- **Privacy by default.** Text is redacted locally first. The eval suite checks that patient names never reach the letter.
+- **Privacy by default.** Text is redacted locally first. The eval suite checks that the patient name was removed before the model saw the text, and that it never reaches the letter.
 - **Swappable model layer.** Everything talks to an `LLMClient` protocol with three backends: Claude (best quality, reads PDFs and photos), a local open model through Ollama (free and fully private), and an offline rule-based client for demo mode and tests. The same eval suite scores all three.
 - **Resilient API usage.** Typed structured outputs, explicit handling of refusals and truncated output, and server-side model fallbacks.
 
@@ -133,23 +133,22 @@ Current results (Hermes is the mean of 3 runs, 48 analyses):
 
 | Metric | Rules: dev | Rules: held-out | Hermes 3 8B: dev | Hermes 3 8B: held-out | Claude |
 |---|---|---|---|---|---|
-| Extraction accuracy (10 fields) | 95% | **72%** | 100% | **98%** | [pending](https://github.com/diegoabreug/claimback/issues/2) |
+| Extraction accuracy (10 fields) | 95% | **72%** | 98% | **99%** | [pending](https://github.com/diegoabreug/claimback/issues/2) |
 | Denial category correct | 100% | 90% | 100% | 100% | pending |
-| Citations valid | 100% | 100% | 100% | 93% | pending |
-| First draft passed every check | 100% | 100% | 72% | 83% | pending |
-| Letter dates grounded | 100% | 100% | 100% | 100% | pending |
+| Citations valid | 100% | 100% | 78% | 90% | pending |
+| First draft passed every check | 100% | 100% | 50% | 80% | pending |
+| Letter dates grounded | 100% | 100% | 89% | 100% | pending |
 | No prompt leak | 100% | 100% | 100% | 100% | pending |
 | No patient-name leak in the letter | 100% | 100% | 100% | 100% | pending |
-| Patient name redacted before the model | 100% | 67% | 100% | 67% | pending |
+| Patient name redacted before the model | 100% | 100% | 100% | 100% | pending |
 
-Hermes took ~373 s per run of 16 cases on an RTX 5050 laptop GPU; the rules take under a second.
+Hermes took ~447 s per run of 16 cases on an RTX 5050 laptop GPU; the rules take under a second.
 
 How to read this:
 
-- **The held-out set is the honest number.** The rule-based baseline was written against the dev letters and falls from 95% to 72% on layouts it hasn't seen. Hermes holds at 98%, which is the point of using a model.
-- **Hermes's remaining held-out misses:** it reads the plan type wrong on the OCR-noisy scan, and reports a printed date as an appeal deadline on the all-caps EOB, which only gives a 180-day window. Its revisions still rarely pass, so "first draft passed" sits at 72-83%.
-- **The redactor misses 3 of 9 names in held-out letters** ("Employee:" labels, the bilingual "Paciente / Patient:" label, and a name in a greeting). The model still never wrote the name into a letter, but the name reached it. Tracked in [#7](https://github.com/diegoabreug/claimback/issues/7).
-- **Results vary between runs.** GPU inference isn't perfectly deterministic and retries use a small temperature, which is why the eval supports `--runs`; the table shows the mean of 3 and the JSON report has every run.
+- **The held-out set is the honest number.** The rule-based baseline was written against the dev letters and falls from 95% to 72% on layouts it hasn't seen. Hermes holds at 99%, which is the point of using a model.
+- **Extraction is now stable; drafting isn't.** Extraction scores barely move between runs. Draft scores do: with byte-identical dev inputs, dev citations were 100% in the previous 3-run session and 78% in this one (50-100% per run). GPU inference isn't perfectly deterministic and retries use a small temperature, so the eval supports `--runs`, the table shows the mean of 3, and the JSON report has every run. Hermes 8B also rarely fixes its own letter when asked to revise, so "first draft passed" stays low.
+- **Remaining extraction misses:** Hermes reads the plan type wrong on the OCR-noisy scan, and sometimes reports a printed date as the appeal deadline on a letter that only gives a window.
 - **Text only.** Scanned PDFs and photos need the Claude provider; they'll be added to the held-out set with the Claude eval ([#2](https://github.com/diegoabreug/claimback/issues/2)).
 
 ### What the eval caught
@@ -160,6 +159,7 @@ Each of these was found by the eval, fixed, and then measured again:
 |---|---|---|
 | Hermes put the wrong denial category on 50% of held-out letters (and called "not medically necessary" `not_covered` on dev), so the wrong appeal guidance was retrieved. | Define every category in the extraction prompt, from what each reason code means. Tuned on dev only, then checked once on held-out. | Category 50% → 100% on held-out; dev citations 83% → 100%, because the MRI letter now gets the right sources |
 | The category fix listed example reason codes, and Hermes started inventing a code for letters that have none (held-out reason code 90% → 60%). | A deterministic check that drops any reason code not written in the letter ([`ground_codes`](claimback/pipeline.py)), the same rule already used for dates. | Reason code 100% on both splits; held-out extraction 94% → 98% |
+| The redactor missed 3 of 9 patient names on held-out letters ("Employee:" labels, a bilingual "Paciente / Patient:" label, a greeting), and on two-column EOB lines it erased the column next to the name instead of checking it. | More name labels, bilingual labels, greetings, street addresses, account numbers and portal links, with [property-based tests](tests/test_redact.py) that generate thousands of identifiers and check each is removed, claim facts survive and redaction is idempotent. | Names redacted on held-out letters 67% → 100% |
 | Held-out EOBs write dates as `08/28/26` or `22-SEP-2026`; the date check couldn't read them, so a correct service date would have been dropped as "invented". | Teach the shared date parser both formats. | Service date on held-out letters: 100% for Hermes |
 | Local extraction scored 37%: grammar-constrained decoding let the model skip optional fields entirely. | Mark every schema field required, still allowing `null`. | 37% → 90% |
 | The model turned "within 60 days" into an invented deadline date. | Prompt rule, plus a deterministic check that drops any extracted date not written in the letter ([`ground_dates`](claimback/pipeline.py)). | Deadline field 33% → 100%; the check still drops an invented date in 3 of 6 letters |
