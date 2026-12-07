@@ -6,9 +6,13 @@ import re
 from datetime import date, datetime
 
 DATE_PATTERN = (
-    r"([A-Z][a-z]+\.? \d{1,2}(?:st|nd|rd|th)?, \d{4}|\d{1,2}/\d{1,2}/\d{4}|\d{4}-\d{2}-\d{2})"
+    r"([A-Z][a-z]+\.? \d{1,2}(?:st|nd|rd|th)?, \d{4}"
+    r"|\d{1,2}/\d{1,2}/\d{4}"
+    r"|\d{1,2}/\d{1,2}/\d{2}(?!\d)"  # EOB tables: 08/28/26
+    r"|\d{4}-\d{2}-\d{2}"
+    r"|\d{1,2}-[A-Za-z]{3}-\d{4})"  # claim systems: 22-SEP-2026
 )
-_FORMATS = ("%B %d, %Y", "%b %d, %Y", "%m/%d/%Y", "%Y-%m-%d")
+_FORMATS = ("%B %d, %Y", "%b %d, %Y", "%m/%d/%Y", "%m/%d/%y", "%Y-%m-%d", "%d-%b-%Y")
 
 
 def parse_date(raw: str) -> date | None:
