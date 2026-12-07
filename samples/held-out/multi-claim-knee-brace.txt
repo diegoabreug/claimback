@@ -1,0 +1,15 @@
+Bayview Medicare Advantage (PPO)
+Notice of Denial of Payment
+
+Date: May 18, 2026
+Member: Harold Nguyen
+Member ID: BVM-300-71-2284
+
+We processed two claims from Lakeshore Orthopedics.
+
+Claim BVM-26-44810 (date of service April 2, 2026): office visit, $240.00. This claim was PAID.
+
+Claim BVM-26-44811 (date of service April 2, 2026): custom-fitted knee brace (orthosis), $1,320.00. This claim was DENIED.
+Reason: Your plan requires prior authorization for durable medical equipment over $500, and our records show none was requested. Code CO-197.
+
+If you disagree with our decision on claim BVM-26-44811, you can ask for a reconsideration. We must receive your request within 65 days of the date of this notice.

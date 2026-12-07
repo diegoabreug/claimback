@@ -1,0 +1,17 @@
+Cardinal Health Cooperative
+Individual & Family Silver Plan (purchased through HealthCare.gov)
+EXPLANATION OF BENEFITS - THIS IS NOT A BILL
+
+Patient: Lena Park                    Member ID: CHC-88120-04
+Statement date: 09/14/2026
+Claim #: CHC-26-0914-3302             Provider: Riverbend Dermatology
+
+Line  Svc Date  Description                          Billed    Allowed   Plan Paid  Remark
+1     08/28/26  Office visit, established (99214)    $210.00   $148.00   $118.40    -
+2     08/28/26  Biopsy, skin, single lesion (11102)  $395.00   $0.00     $0.00      CO-4
+3     08/28/26  Pathology, surgical (88305)          $160.00   $96.00    $76.80     -
+                                             TOTAL   $765.00   $244.00   $195.20
+
+CO-4: The procedure code is inconsistent with the modifier used, or a required modifier is missing.
+
+Line 2 was denied. If you disagree, you or your provider can ask for an internal appeal within 180 days of receiving this notice.

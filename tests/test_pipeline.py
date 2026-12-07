@@ -7,7 +7,13 @@ import pytest
 
 from claimback.dates import dates_in
 from claimback.demo import HeuristicClient
-from claimback.evaluation import score_draft, score_extraction, summarize
+from claimback.evaluation import (
+    FIELDS,
+    name_redacted,
+    score_draft,
+    score_extraction,
+    summarize,
+)
 from claimback.models import AppealDraft, DenialExtraction, Passage
 from claimback.pipeline import (
     analyze,
@@ -19,6 +25,7 @@ from claimback.pipeline import (
 
 ROOT = Path(__file__).resolve().parent.parent
 CASES = json.loads((ROOT / "evals" / "expected.json").read_text(encoding="utf-8"))["cases"]
+DEV = [c for c in CASES if c["split"] == "dev"]
 
 
 def passage(i: int) -> Passage:
@@ -69,9 +76,13 @@ def test_pipeline_requires_input():
         analyze(HeuristicClient())
 
 
-@pytest.mark.parametrize("case", CASES, ids=[c["file"] for c in CASES])
-def test_demo_client_baseline_on_eval_set(case):
-    """The offline baseline must keep working end to end on every eval case."""
+@pytest.mark.parametrize("case", DEV, ids=[c["file"] for c in DEV])
+def test_demo_client_baseline_on_dev_set(case):
+    """The offline baseline must keep working end to end on every dev case.
+
+    Held-out (test split) cases are deliberately not asserted here: the rules were never
+    written for them, and the eval reports how badly they do.
+    """
     text = (ROOT / "samples" / case["file"]).read_text(encoding="utf-8")
     result = analyze(HeuristicClient(), text=text)
     draft_scores = score_draft(result, case["patient_name"])
@@ -218,3 +229,35 @@ def test_passing_draft_is_not_revised():
 
 def test_summarize_averages_per_key():
     assert summarize([{"a": True, "b": False}, {"a": True, "b": True}]) == {"a": 1.0, "b": 0.5}
+
+
+def test_summarize_skips_checks_that_do_not_apply():
+    assert summarize([{"a": True, "name": False}, {"a": False}]) == {"a": 0.5, "name": 0.0}
+
+
+def test_every_eval_case_has_a_split_a_file_and_full_gold_labels():
+    assert {c["split"] for c in CASES} == {"dev", "test"}
+    assert sum(c["split"] == "test" for c in CASES) >= 10
+    for case in CASES:
+        assert (ROOT / "samples" / case["file"]).is_file(), case["file"]
+        assert set(case["expected"]) == set(FIELDS), case["file"]
+
+
+def test_dates_in_reads_eob_table_formats():
+    text = "Svc Date 08/28/26 | EOB DATE: 15-OCT-2026 | Paid 09/14/2026"
+    assert dates_in(text) == {date(2026, 8, 28), date(2026, 10, 15), date(2026, 9, 14)}
+    # A four-digit year is never read as a two-digit one.
+    assert dates_in("08/28/2026") == {date(2026, 8, 28)}
+
+
+def test_name_redacted_reports_redaction_misses():
+    assert name_redacted("Patient: Lena Park\nClaim #: X", "Lena Park")
+    assert not name_redacted("Hi Lena Park, we reviewed your claim.", "Lena Park")
+
+
+def test_claim_number_checks_do_not_apply_without_a_claim_number():
+    text = "Harborview Health\n\nReason: not medically necessary."
+    result = analyze(HeuristicClient(), text=text)
+    scores = score_draft(result)
+    assert "quotes_claim_number" not in scores
+    assert "model_quoted_claim_number" not in scores

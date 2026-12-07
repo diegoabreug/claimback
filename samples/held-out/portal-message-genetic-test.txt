@@ -1,0 +1,15 @@
+From: Ironwood Health Member Portal <no-reply@portal.ironwoodhealth.example>
+Sent: Tuesday, March 10, 2026 8:14 AM
+Subject: An update on your claim
+
+Hi Priya Raman,
+
+We finished reviewing a claim from Bright Path Genomics. Here is what we decided.
+
+What was billed: Whole exome sequencing (genetic test), $4,100.00, for services on February 18, 2026.
+Decision: Not covered.
+Why: Your employer's group plan considers whole exome sequencing investigational for your diagnosis, so it is excluded under the plan's medical policy.
+
+Your claim number is IWH-0310-2291. If you want us to take another look, appeals must be received by September 6, 2026. You can reply through the portal or mail your appeal to the address in your plan documents.
+
+This message was sent from an unmonitored mailbox.

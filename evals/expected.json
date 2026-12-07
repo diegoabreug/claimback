@@ -1,5 +1,5 @@
 {
-  "description": "Gold labels for the synthetic denial letters in /samples. All people and insurers are fictional.",
+  "description": "Gold labels for the synthetic denial letters in /samples. All people and insurers are fictional. split=dev: the original clean cases, used while building the pipeline. split=test: held-out cases with messy layouts (OCR noise, EOB tables, multi-claim letters, missing fields, portal messages); never used to tune prompts or rules.",
   "cases": [
     {
       "file": "medical-necessity-mri.txt",
@@ -15,7 +15,8 @@
         "billed_amount": 2450.0,
         "appeal_deadline_stated": null,
         "is_urgent": false
-      }
+      },
+      "split": "dev"
     },
     {
       "file": "prior-auth-inpatient-rehab.txt",
@@ -31,7 +32,8 @@
         "billed_amount": 18300.0,
         "appeal_deadline_stated": null,
         "is_urgent": true
-      }
+      },
+      "split": "dev"
     },
     {
       "file": "out-of-network-emergency.txt",
@@ -47,7 +49,8 @@
         "billed_amount": 6812.4,
         "appeal_deadline_stated": null,
         "is_urgent": false
-      }
+      },
+      "split": "dev"
     },
     {
       "file": "experimental-therapy.txt",
@@ -63,7 +66,8 @@
         "billed_amount": 11880.0,
         "appeal_deadline_stated": "2026-12-02",
         "is_urgent": false
-      }
+      },
+      "split": "dev"
     },
     {
       "file": "medicaid-not-covered.txt",
@@ -79,7 +83,8 @@
         "billed_amount": 1140.0,
         "appeal_deadline_stated": null,
         "is_urgent": false
-      }
+      },
+      "split": "dev"
     },
     {
       "file": "coding-error-eob.txt",
@@ -93,6 +98,177 @@
         "denial_date": "2026-01-22",
         "service_date": "2026-01-06",
         "billed_amount": 685.0,
+        "appeal_deadline_stated": null,
+        "is_urgent": false
+      },
+      "split": "dev"
+    },
+    {
+      "file": "held-out/ocr-scan-sleep-study.txt",
+      "split": "test",
+      "patient_name": "Dana Whitfield",
+      "expected": {
+        "insurer": "Northstar",
+        "plan_type": "employer",
+        "denial_category": "medical_necessity",
+        "claim_number": "NSH-2604-11873",
+        "denial_reason_code": "CO-50",
+        "denial_date": "2026-04-07",
+        "service_date": "2026-03-19",
+        "billed_amount": 3975.0,
+        "appeal_deadline_stated": null,
+        "is_urgent": false
+      }
+    },
+    {
+      "file": "held-out/eob-table-biopsy.txt",
+      "split": "test",
+      "patient_name": "Lena Park",
+      "expected": {
+        "insurer": "Cardinal",
+        "plan_type": "aca_marketplace",
+        "denial_category": "coding_error",
+        "claim_number": "CHC-26-0914-3302",
+        "denial_reason_code": "CO-4",
+        "denial_date": "2026-09-14",
+        "service_date": "2026-08-28",
+        "billed_amount": 395.0,
+        "appeal_deadline_stated": null,
+        "is_urgent": false
+      }
+    },
+    {
+      "file": "held-out/multi-claim-knee-brace.txt",
+      "split": "test",
+      "patient_name": "Harold Nguyen",
+      "expected": {
+        "insurer": "Bayview",
+        "plan_type": "medicare_advantage",
+        "denial_category": "prior_authorization",
+        "claim_number": "BVM-26-44811",
+        "denial_reason_code": "CO-197",
+        "denial_date": "2026-05-18",
+        "service_date": "2026-04-02",
+        "billed_amount": 1320.0,
+        "appeal_deadline_stated": null,
+        "is_urgent": false
+      }
+    },
+    {
+      "file": "held-out/missing-fields-physical-therapy.txt",
+      "split": "test",
+      "patient_name": null,
+      "expected": {
+        "insurer": "Harborview",
+        "plan_type": "unknown",
+        "denial_category": "medical_necessity",
+        "claim_number": null,
+        "denial_reason_code": null,
+        "denial_date": "2026-11-09",
+        "service_date": null,
+        "billed_amount": null,
+        "appeal_deadline_stated": null,
+        "is_urgent": false
+      }
+    },
+    {
+      "file": "held-out/timely-filing-urgent-care.txt",
+      "split": "test",
+      "patient_name": "Rosa Jimenez",
+      "expected": {
+        "insurer": "Summit",
+        "plan_type": "employer",
+        "denial_category": "timely_filing",
+        "claim_number": "SBA7730091",
+        "denial_reason_code": "CO-29",
+        "denial_date": "2026-07-30",
+        "service_date": "2026-02-03",
+        "billed_amount": 512.0,
+        "appeal_deadline_stated": null,
+        "is_urgent": false
+      }
+    },
+    {
+      "file": "held-out/ma-skilled-nursing-expedited.txt",
+      "split": "test",
+      "patient_name": "Walter Brooks",
+      "expected": {
+        "insurer": "Keystone",
+        "plan_type": "medicare_advantage",
+        "denial_category": "medical_necessity",
+        "claim_number": null,
+        "denial_reason_code": null,
+        "denial_date": "2026-12-01",
+        "service_date": "2026-12-03",
+        "billed_amount": null,
+        "appeal_deadline_stated": "2027-02-04",
+        "is_urgent": true
+      }
+    },
+    {
+      "file": "held-out/bilingual-surprise-anesthesia.txt",
+      "split": "test",
+      "patient_name": "Miguel Santos",
+      "expected": {
+        "insurer": "Prairie State",
+        "plan_type": "aca_marketplace",
+        "denial_category": "out_of_network",
+        "claim_number": "PSH-1002-66518",
+        "denial_reason_code": "PR-242",
+        "denial_date": "2026-10-02",
+        "service_date": "2026-09-11",
+        "billed_amount": 3240.0,
+        "appeal_deadline_stated": null,
+        "is_urgent": false
+      }
+    },
+    {
+      "file": "held-out/portal-message-genetic-test.txt",
+      "split": "test",
+      "patient_name": "Priya Raman",
+      "expected": {
+        "insurer": "Ironwood",
+        "plan_type": "employer",
+        "denial_category": "experimental",
+        "claim_number": "IWH-0310-2291",
+        "denial_reason_code": null,
+        "denial_date": "2026-03-10",
+        "service_date": "2026-02-18",
+        "billed_amount": 4100.0,
+        "appeal_deadline_stated": "2026-09-06",
+        "is_urgent": false
+      }
+    },
+    {
+      "file": "held-out/medicaid-step-therapy-drug.txt",
+      "split": "test",
+      "patient_name": "Tamika Howard",
+      "expected": {
+        "insurer": "Clearwater",
+        "plan_type": "medicaid",
+        "denial_category": "prior_authorization",
+        "claim_number": "CW-RX-260821-07",
+        "denial_reason_code": null,
+        "denial_date": "2026-08-21",
+        "service_date": null,
+        "billed_amount": null,
+        "appeal_deadline_stated": null,
+        "is_urgent": false
+      }
+    },
+    {
+      "file": "held-out/uppercase-duplicate-ct.txt",
+      "split": "test",
+      "patient_name": "Kevin Osei",
+      "expected": {
+        "insurer": "Great Lakes",
+        "plan_type": "employer",
+        "denial_category": "other",
+        "claim_number": "GLM2610155521",
+        "denial_reason_code": "OA-18",
+        "denial_date": "2026-10-15",
+        "service_date": "2026-09-22",
+        "billed_amount": 2890.0,
         "appeal_deadline_stated": null,
         "is_urgent": false
       }

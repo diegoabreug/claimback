@@ -1,0 +1,19 @@
+Prairie State Health Alliance - Silver 94 Individual Plan (Marketplace)
+Explicacion de Beneficios / Explanation of Benefits
+
+Fecha / Date: 10/02/2026
+Paciente / Patient: Miguel Santos
+ID de miembro / Member ID: PSH-4471-2290
+Numero de reclamo / Claim number: PSH-1002-66518
+
+Servicio / Service: Anesthesia for laparoscopic gallbladder removal at St. Anne Regional Hospital (in-network facility)
+Fecha de servicio / Date of service: 09/11/2026
+Proveedor / Provider: Gulf Coast Anesthesia Group (out-of-network)
+Cargo / Billed: $3,240.00
+Pago del plan / Plan paid: $0.00
+Codigo / Code: PR-242
+
+Razon / Reason: Services were provided by a non-participating provider. Out-of-network benefits do not apply to your plan.
+
+Si necesita ayuda en espanol, llame al 1-800-555-0144.
+You may file an appeal within 180 days of receiving this notice.

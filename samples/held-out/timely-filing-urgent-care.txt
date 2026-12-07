@@ -1,0 +1,16 @@
+Summit Benefit Administrators, on behalf of the
+Granite Falls Manufacturing Employee Health Benefit Plan (self-funded, ERISA)
+
+EXPLANATION OF BENEFITS
+Processed: 2026-07-30
+Employee: Rosa Jimenez        Relationship: Self
+Claim ID: SBA7730091
+Provider: Valley Urgent Care
+Service: Urgent care visit with X-ray of the wrist
+Service date: 2026-02-03
+Charges: $512.00
+Adjustment: CO-29        Amount you may owe: $0.00
+
+Message: This claim was received after the plan's 90-day timely filing limit. Under your plan, the provider may not bill you for this amount.
+
+Appeals: send a written appeal within 180 days. See your Summary Plan Description.
