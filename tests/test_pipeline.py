@@ -253,7 +253,7 @@ def test_dates_in_reads_eob_table_formats():
 
 def test_name_redacted_reports_redaction_misses():
     assert name_redacted("Patient: Lena Park\nClaim #: X", "Lena Park")
-    assert not name_redacted("Hi Lena Park, we reviewed your claim.", "Lena Park")
+    assert not name_redacted("We reviewed a claim for Lena Park.", "Lena Park")
 
 
 def test_claim_number_checks_do_not_apply_without_a_claim_number():
