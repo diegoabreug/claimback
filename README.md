@@ -107,12 +107,15 @@ docker run -p 8000:8000 --env-file .env claimback
 
 ## Evaluation
 
-ClaimBack ships with an eval suite over synthetic denial letters in [`samples/`](samples), with gold labels in [`evals/expected.json`](evals/expected.json).
+ClaimBack ships with an eval suite over 16 synthetic denial letters in [`samples/`](samples), with gold labels in [`evals/expected.json`](evals/expected.json). Every case belongs to a split:
+
+- **dev (6 letters):** clean letters the pipeline was built and tuned against.
+- **test (10 letters, [`samples/held-out/`](samples/held-out)):** messy layouts that are never used to tune prompts or rules: OCR noise, an EOB table where only one line is denied, a letter covering two claims, a letter with most fields missing, a patient-portal message, a bilingual EOB, an all-caps claim-system printout, a timely-filing denial and a Medicaid drug step-therapy denial.
 
 ```bash
-python evals/run_evals.py --client demo     # offline baseline, free
-python evals/run_evals.py --client ollama --runs 3   # local open model, free; mean of 3 runs
-python evals/run_evals.py --client claude   # Claude, needs ANTHROPIC_API_KEY
+python evals/run_evals.py --client demo                # offline baseline, free
+python evals/run_evals.py --client ollama --runs 3     # local open model, free; mean of 3 runs
+python evals/run_evals.py --client claude --split test # Claude on the held-out set only
 ```
 
 It scores field-level extraction accuracy and these checks on each draft:
@@ -122,25 +125,32 @@ It scores field-level extraction accuracy and these checks on each draft:
 - no internal prompt tags leaked into the letter
 - the claim number is included, and whether the model wrote it without the code fallback
 - an evidence checklist is present
-- no patient-name leak
+- no patient-name leak, and whether local redaction removed the name before the model saw the text
 
-Current results (6 cases; Hermes is the mean of 3 runs):
+A check that doesn't apply to a case (no claim number, no patient name) is skipped, not counted as a failure.
 
-| Metric | Rule-based demo | Hermes 3 8B (local, Ollama) | Claude |
-|---|---|---|---|
-| Extraction accuracy (10 fields) | 95% | 97% | [pending](https://github.com/diegoabreug/claimback/issues/2) |
-| Appeal deadline field correct | 83% | 100% | pending |
-| Citations valid | 100% | 83% | pending |
-| First draft passed every check (no revision needed) | 100% | 83% | pending |
-| Letter dates grounded | 100% | 100% | pending |
-| Claim number written by the model | 100% | 100% | pending |
-| No prompt leak / no patient-name leak | 100% / 100% | 100% / 100% | pending |
-| Time for all 6 cases | <1 s | ~164 s per run (RTX 5050 laptop GPU) | pending |
+Current results (Hermes is the mean of 3 runs, 48 analyses):
+
+| Metric | Rules: dev | Rules: held-out | Hermes 3 8B: dev | Hermes 3 8B: held-out | Claude |
+|---|---|---|---|---|---|
+| Extraction accuracy (10 fields) | 95% | **72%** | 97% | **94%** | [pending](https://github.com/diegoabreug/claimback/issues/2) |
+| Denial category correct | 100% | 90% | 83% | 50% | pending |
+| Citations valid | 100% | 100% | 83% | 100% | pending |
+| First draft passed every check | 100% | 100% | 56% | 87% | pending |
+| Letter dates grounded | 100% | 100% | 78% | 93% | pending |
+| No prompt leak | 100% | 100% | 94% | 97% | pending |
+| No patient-name leak in the letter | 100% | 100% | 100% | 100% | pending |
+| Patient name redacted before the model | 100% | 67% | 100% | 67% | pending |
+
+Hermes took ~433 s per run of 16 cases on an RTX 5050 laptop GPU; the rules take under a second.
 
 How to read this:
 
-- **The rule-based baseline was written against these same samples**, so its score is an upper bound for rules, not a fair benchmark. It breaks on any layout it hasn't seen. Harder held-out cases (scanned PDFs, OCR noise, unusual layouts) are next on the [roadmap](https://github.com/diegoabreug/claimback/issues/1).
-- **Hermes 3 8B's remaining weakness:** the MRI letter is written without citations in every run, and Hermes can't fix it when asked to revise. Results can vary between runs (GPU inference isn't perfectly deterministic, and retries use a small temperature), which is why the eval supports `--runs`.
+- **The held-out set is the honest number.** The rule-based baseline was written against the dev letters and falls from 95% to 72% on layouts it hasn't seen. Hermes barely moves (97% to 94%), which is the point of using a model.
+- **Hermes's weak spot on held-out letters is the denial category (50%).** It labels a duplicate-claim denial, an investigational genetic test and some medical-necessity denials with the wrong category. That changes which appeal guidance is retrieved, so it matters. Prompt fixes will be measured on dev and only checked against held-out.
+- **The redactor misses 3 of 9 names in held-out letters** ("Employee:" labels, the bilingual "Paciente / Patient:" label, and a name in a greeting). The model still never wrote the name into a letter, but the name reached it. Tracked in [#7](https://github.com/diegoabreug/claimback/issues/7).
+- **Dev draft scores vary between runs.** In this run Hermes invented a date in the MRI letter that earlier runs didn't (letter dates grounded 78% here, 100% in the previous 3-run measurement), and its revisions were rejected. GPU inference isn't perfectly deterministic and retries use a small temperature, which is why the eval supports `--runs`.
+- **Text only.** Scanned PDFs and photos need the Claude provider; they'll be added to the held-out set with the Claude eval ([#2](https://github.com/diegoabreug/claimback/issues/2)).
 
 ### What the eval caught
 
@@ -148,6 +158,7 @@ Each of these was found by the eval, fixed, and then measured again:
 
 | Problem | Fix | Result |
 |---|---|---|
+| Held-out EOBs write dates as `08/28/26` or `22-SEP-2026`; the date check couldn't read them, so a correct service date would have been dropped as "invented". | Teach the shared date parser both formats. | Service date on held-out letters: 100% for Hermes |
 | Local extraction scored 37%: grammar-constrained decoding let the model skip optional fields entirely. | Mark every schema field required, still allowing `null`. | 37% → 90% |
 | The model turned "within 60 days" into an invented deadline date. | Prompt rule, plus a deterministic check that drops any extracted date not written in the letter ([`ground_dates`](claimback/pipeline.py)). | Deadline field 33% → 100%; the check still drops an invented date in 3 of 6 letters |
 | Letters left out the claim number. | Ask for it in the "Re:" line, with a code fallback that inserts it. | Written by the model in 2/6 → 6/6 letters |

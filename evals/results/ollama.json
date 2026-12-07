@@ -1,70 +1,341 @@
 {
   "client": "ollama",
   "model": "hermes3:8b",
-  "cases": 6,
+  "cases": 16,
   "runs": 3,
-  "seconds": 492.2,
-  "extraction": {
-    "appeal_deadline_stated": 1.0,
-    "billed_amount": 1.0,
-    "claim_number": 1.0,
-    "denial_category": 0.833,
-    "denial_date": 1.0,
-    "denial_reason_code": 0.833,
-    "insurer": 1.0,
-    "is_urgent": 1.0,
-    "plan_type": 1.0,
-    "service_date": 1.0
-  },
-  "draft": {
-    "citations_valid": 0.833,
-    "first_draft_passed": 0.833,
-    "has_evidence_checklist": 1.0,
-    "letter_dates_grounded": 1.0,
-    "model_quoted_claim_number": 1.0,
-    "no_name_leak": 1.0,
-    "no_prompt_leak": 1.0,
-    "quotes_claim_number": 1.0
-  },
+  "seconds": 1298.7,
   "errors": 0,
+  "splits": {
+    "dev": {
+      "cases": 18,
+      "extraction_overall": 0.967,
+      "extraction": {
+        "appeal_deadline_stated": 1.0,
+        "billed_amount": 1.0,
+        "claim_number": 1.0,
+        "denial_category": 0.833,
+        "denial_date": 1.0,
+        "denial_reason_code": 0.833,
+        "insurer": 1.0,
+        "is_urgent": 1.0,
+        "plan_type": 1.0,
+        "service_date": 1.0
+      },
+      "draft": {
+        "citations_valid": 0.833,
+        "first_draft_passed": 0.556,
+        "has_evidence_checklist": 1.0,
+        "letter_dates_grounded": 0.778,
+        "model_quoted_claim_number": 1.0,
+        "name_redacted": 1.0,
+        "no_name_leak": 1.0,
+        "no_prompt_leak": 0.944,
+        "quotes_claim_number": 1.0
+      }
+    },
+    "test": {
+      "cases": 30,
+      "extraction_overall": 0.94,
+      "extraction": {
+        "appeal_deadline_stated": 1.0,
+        "billed_amount": 1.0,
+        "claim_number": 1.0,
+        "denial_category": 0.5,
+        "denial_date": 1.0,
+        "denial_reason_code": 0.9,
+        "insurer": 1.0,
+        "is_urgent": 1.0,
+        "plan_type": 1.0,
+        "service_date": 1.0
+      },
+      "draft": {
+        "citations_valid": 1.0,
+        "first_draft_passed": 0.867,
+        "has_evidence_checklist": 0.933,
+        "letter_dates_grounded": 0.933,
+        "model_quoted_claim_number": 1.0,
+        "name_redacted": 0.667,
+        "no_name_leak": 1.0,
+        "no_prompt_leak": 0.967,
+        "quotes_claim_number": 1.0
+      }
+    },
+    "all": {
+      "cases": 48,
+      "extraction_overall": 0.95,
+      "extraction": {
+        "appeal_deadline_stated": 1.0,
+        "billed_amount": 1.0,
+        "claim_number": 1.0,
+        "denial_category": 0.625,
+        "denial_date": 1.0,
+        "denial_reason_code": 0.875,
+        "insurer": 1.0,
+        "is_urgent": 1.0,
+        "plan_type": 1.0,
+        "service_date": 1.0
+      },
+      "draft": {
+        "citations_valid": 0.938,
+        "first_draft_passed": 0.75,
+        "has_evidence_checklist": 0.958,
+        "letter_dates_grounded": 0.875,
+        "model_quoted_claim_number": 1.0,
+        "name_redacted": 0.8,
+        "no_name_leak": 1.0,
+        "no_prompt_leak": 0.958,
+        "quotes_claim_number": 1.0
+      }
+    }
+  },
   "per_run": [
     {
-      "extraction_overall": 0.967,
-      "draft": {
-        "citations_valid": 0.833,
-        "first_draft_passed": 0.833,
-        "has_evidence_checklist": 1.0,
-        "letter_dates_grounded": 1.0,
-        "model_quoted_claim_number": 1.0,
-        "no_name_leak": 1.0,
-        "no_prompt_leak": 1.0,
-        "quotes_claim_number": 1.0
+      "dev": {
+        "cases": 6,
+        "extraction_overall": 0.967,
+        "extraction": {
+          "appeal_deadline_stated": 1.0,
+          "billed_amount": 1.0,
+          "claim_number": 1.0,
+          "denial_category": 0.833,
+          "denial_date": 1.0,
+          "denial_reason_code": 0.833,
+          "insurer": 1.0,
+          "is_urgent": 1.0,
+          "plan_type": 1.0,
+          "service_date": 1.0
+        },
+        "draft": {
+          "citations_valid": 0.667,
+          "first_draft_passed": 0.5,
+          "has_evidence_checklist": 1.0,
+          "letter_dates_grounded": 0.833,
+          "model_quoted_claim_number": 1.0,
+          "name_redacted": 1.0,
+          "no_name_leak": 1.0,
+          "no_prompt_leak": 0.833,
+          "quotes_claim_number": 1.0
+        }
+      },
+      "test": {
+        "cases": 10,
+        "extraction_overall": 0.94,
+        "extraction": {
+          "appeal_deadline_stated": 1.0,
+          "billed_amount": 1.0,
+          "claim_number": 1.0,
+          "denial_category": 0.5,
+          "denial_date": 1.0,
+          "denial_reason_code": 0.9,
+          "insurer": 1.0,
+          "is_urgent": 1.0,
+          "plan_type": 1.0,
+          "service_date": 1.0
+        },
+        "draft": {
+          "citations_valid": 1.0,
+          "first_draft_passed": 1.0,
+          "has_evidence_checklist": 0.9,
+          "letter_dates_grounded": 1.0,
+          "model_quoted_claim_number": 1.0,
+          "name_redacted": 0.667,
+          "no_name_leak": 1.0,
+          "no_prompt_leak": 1.0,
+          "quotes_claim_number": 1.0
+        }
+      },
+      "all": {
+        "cases": 16,
+        "extraction_overall": 0.95,
+        "extraction": {
+          "appeal_deadline_stated": 1.0,
+          "billed_amount": 1.0,
+          "claim_number": 1.0,
+          "denial_category": 0.625,
+          "denial_date": 1.0,
+          "denial_reason_code": 0.875,
+          "insurer": 1.0,
+          "is_urgent": 1.0,
+          "plan_type": 1.0,
+          "service_date": 1.0
+        },
+        "draft": {
+          "citations_valid": 0.875,
+          "first_draft_passed": 0.812,
+          "has_evidence_checklist": 0.938,
+          "letter_dates_grounded": 0.938,
+          "model_quoted_claim_number": 1.0,
+          "name_redacted": 0.8,
+          "no_name_leak": 1.0,
+          "no_prompt_leak": 0.938,
+          "quotes_claim_number": 1.0
+        }
       }
     },
     {
-      "extraction_overall": 0.967,
-      "draft": {
-        "citations_valid": 0.833,
-        "first_draft_passed": 0.833,
-        "has_evidence_checklist": 1.0,
-        "letter_dates_grounded": 1.0,
-        "model_quoted_claim_number": 1.0,
-        "no_name_leak": 1.0,
-        "no_prompt_leak": 1.0,
-        "quotes_claim_number": 1.0
+      "dev": {
+        "cases": 6,
+        "extraction_overall": 0.967,
+        "extraction": {
+          "appeal_deadline_stated": 1.0,
+          "billed_amount": 1.0,
+          "claim_number": 1.0,
+          "denial_category": 0.833,
+          "denial_date": 1.0,
+          "denial_reason_code": 0.833,
+          "insurer": 1.0,
+          "is_urgent": 1.0,
+          "plan_type": 1.0,
+          "service_date": 1.0
+        },
+        "draft": {
+          "citations_valid": 0.833,
+          "first_draft_passed": 0.5,
+          "has_evidence_checklist": 1.0,
+          "letter_dates_grounded": 0.667,
+          "model_quoted_claim_number": 1.0,
+          "name_redacted": 1.0,
+          "no_name_leak": 1.0,
+          "no_prompt_leak": 1.0,
+          "quotes_claim_number": 1.0
+        }
+      },
+      "test": {
+        "cases": 10,
+        "extraction_overall": 0.94,
+        "extraction": {
+          "appeal_deadline_stated": 1.0,
+          "billed_amount": 1.0,
+          "claim_number": 1.0,
+          "denial_category": 0.5,
+          "denial_date": 1.0,
+          "denial_reason_code": 0.9,
+          "insurer": 1.0,
+          "is_urgent": 1.0,
+          "plan_type": 1.0,
+          "service_date": 1.0
+        },
+        "draft": {
+          "citations_valid": 1.0,
+          "first_draft_passed": 0.7,
+          "has_evidence_checklist": 0.9,
+          "letter_dates_grounded": 0.8,
+          "model_quoted_claim_number": 1.0,
+          "name_redacted": 0.667,
+          "no_name_leak": 1.0,
+          "no_prompt_leak": 1.0,
+          "quotes_claim_number": 1.0
+        }
+      },
+      "all": {
+        "cases": 16,
+        "extraction_overall": 0.95,
+        "extraction": {
+          "appeal_deadline_stated": 1.0,
+          "billed_amount": 1.0,
+          "claim_number": 1.0,
+          "denial_category": 0.625,
+          "denial_date": 1.0,
+          "denial_reason_code": 0.875,
+          "insurer": 1.0,
+          "is_urgent": 1.0,
+          "plan_type": 1.0,
+          "service_date": 1.0
+        },
+        "draft": {
+          "citations_valid": 0.938,
+          "first_draft_passed": 0.625,
+          "has_evidence_checklist": 0.938,
+          "letter_dates_grounded": 0.75,
+          "model_quoted_claim_number": 1.0,
+          "name_redacted": 0.8,
+          "no_name_leak": 1.0,
+          "no_prompt_leak": 1.0,
+          "quotes_claim_number": 1.0
+        }
       }
     },
     {
-      "extraction_overall": 0.967,
-      "draft": {
-        "citations_valid": 0.833,
-        "first_draft_passed": 0.833,
-        "has_evidence_checklist": 1.0,
-        "letter_dates_grounded": 1.0,
-        "model_quoted_claim_number": 1.0,
-        "no_name_leak": 1.0,
-        "no_prompt_leak": 1.0,
-        "quotes_claim_number": 1.0
+      "dev": {
+        "cases": 6,
+        "extraction_overall": 0.967,
+        "extraction": {
+          "appeal_deadline_stated": 1.0,
+          "billed_amount": 1.0,
+          "claim_number": 1.0,
+          "denial_category": 0.833,
+          "denial_date": 1.0,
+          "denial_reason_code": 0.833,
+          "insurer": 1.0,
+          "is_urgent": 1.0,
+          "plan_type": 1.0,
+          "service_date": 1.0
+        },
+        "draft": {
+          "citations_valid": 1.0,
+          "first_draft_passed": 0.667,
+          "has_evidence_checklist": 1.0,
+          "letter_dates_grounded": 0.833,
+          "model_quoted_claim_number": 1.0,
+          "name_redacted": 1.0,
+          "no_name_leak": 1.0,
+          "no_prompt_leak": 1.0,
+          "quotes_claim_number": 1.0
+        }
+      },
+      "test": {
+        "cases": 10,
+        "extraction_overall": 0.94,
+        "extraction": {
+          "appeal_deadline_stated": 1.0,
+          "billed_amount": 1.0,
+          "claim_number": 1.0,
+          "denial_category": 0.5,
+          "denial_date": 1.0,
+          "denial_reason_code": 0.9,
+          "insurer": 1.0,
+          "is_urgent": 1.0,
+          "plan_type": 1.0,
+          "service_date": 1.0
+        },
+        "draft": {
+          "citations_valid": 1.0,
+          "first_draft_passed": 0.9,
+          "has_evidence_checklist": 1.0,
+          "letter_dates_grounded": 1.0,
+          "model_quoted_claim_number": 1.0,
+          "name_redacted": 0.667,
+          "no_name_leak": 1.0,
+          "no_prompt_leak": 0.9,
+          "quotes_claim_number": 1.0
+        }
+      },
+      "all": {
+        "cases": 16,
+        "extraction_overall": 0.95,
+        "extraction": {
+          "appeal_deadline_stated": 1.0,
+          "billed_amount": 1.0,
+          "claim_number": 1.0,
+          "denial_category": 0.625,
+          "denial_date": 1.0,
+          "denial_reason_code": 0.875,
+          "insurer": 1.0,
+          "is_urgent": 1.0,
+          "plan_type": 1.0,
+          "service_date": 1.0
+        },
+        "draft": {
+          "citations_valid": 1.0,
+          "first_draft_passed": 0.812,
+          "has_evidence_checklist": 1.0,
+          "letter_dates_grounded": 0.938,
+          "model_quoted_claim_number": 1.0,
+          "name_redacted": 0.8,
+          "no_name_leak": 1.0,
+          "no_prompt_leak": 0.938,
+          "quotes_claim_number": 1.0
+        }
       }
     }
   ],
@@ -72,6 +343,7 @@
     {
       "run": 1,
       "file": "medical-necessity-mri.txt",
+      "split": "dev",
       "misses": [
         "denial_category",
         "denial_reason_code",
@@ -85,28 +357,41 @@
     {
       "run": 1,
       "file": "prior-auth-inpatient-rehab.txt",
-      "misses": [],
+      "split": "dev",
+      "misses": [
+        "citations_valid",
+        "first_draft_passed",
+        "letter_dates_grounded"
+      ],
       "adjustments": [
-        "dropped_ungrounded_appeal_deadline_stated"
+        "dropped_ungrounded_appeal_deadline_stated",
+        "revision_rejected"
       ]
     },
     {
       "run": 1,
       "file": "out-of-network-emergency.txt",
-      "misses": [],
+      "split": "dev",
+      "misses": [
+        "no_prompt_leak",
+        "first_draft_passed"
+      ],
       "adjustments": [
-        "dropped_ungrounded_appeal_deadline_stated"
+        "dropped_ungrounded_appeal_deadline_stated",
+        "revision_rejected"
       ]
     },
     {
       "run": 1,
       "file": "experimental-therapy.txt",
+      "split": "dev",
       "misses": [],
       "adjustments": []
     },
     {
       "run": 1,
       "file": "medicaid-not-covered.txt",
+      "split": "dev",
       "misses": [],
       "adjustments": [
         "dropped_ungrounded_appeal_deadline_stated"
@@ -115,33 +400,145 @@
     {
       "run": 1,
       "file": "coding-error-eob.txt",
+      "split": "dev",
       "misses": [],
       "adjustments": []
+    },
+    {
+      "run": 1,
+      "file": "held-out/ocr-scan-sleep-study.txt",
+      "split": "test",
+      "misses": [
+        "denial_category"
+      ],
+      "adjustments": [
+        "dropped_ungrounded_appeal_deadline_stated"
+      ]
+    },
+    {
+      "run": 1,
+      "file": "held-out/eob-table-biopsy.txt",
+      "split": "test",
+      "misses": [],
+      "adjustments": [
+        "dropped_ungrounded_appeal_deadline_stated"
+      ]
+    },
+    {
+      "run": 1,
+      "file": "held-out/multi-claim-knee-brace.txt",
+      "split": "test",
+      "misses": [],
+      "adjustments": [
+        "dropped_ungrounded_appeal_deadline_stated"
+      ]
+    },
+    {
+      "run": 1,
+      "file": "held-out/missing-fields-physical-therapy.txt",
+      "split": "test",
+      "misses": [
+        "denial_category",
+        "has_evidence_checklist"
+      ],
+      "adjustments": [
+        "dropped_ungrounded_appeal_deadline_stated"
+      ]
+    },
+    {
+      "run": 1,
+      "file": "held-out/timely-filing-urgent-care.txt",
+      "split": "test",
+      "misses": [
+        "name_redacted"
+      ],
+      "adjustments": [
+        "dropped_ungrounded_appeal_deadline_stated"
+      ]
+    },
+    {
+      "run": 1,
+      "file": "held-out/ma-skilled-nursing-expedited.txt",
+      "split": "test",
+      "misses": [
+        "denial_category"
+      ],
+      "adjustments": []
+    },
+    {
+      "run": 1,
+      "file": "held-out/bilingual-surprise-anesthesia.txt",
+      "split": "test",
+      "misses": [
+        "name_redacted"
+      ],
+      "adjustments": [
+        "dropped_ungrounded_appeal_deadline_stated"
+      ]
+    },
+    {
+      "run": 1,
+      "file": "held-out/portal-message-genetic-test.txt",
+      "split": "test",
+      "misses": [
+        "denial_category",
+        "denial_reason_code",
+        "name_redacted"
+      ],
+      "adjustments": []
+    },
+    {
+      "run": 1,
+      "file": "held-out/medicaid-step-therapy-drug.txt",
+      "split": "test",
+      "misses": [],
+      "adjustments": [
+        "dropped_ungrounded_appeal_deadline_stated"
+      ]
+    },
+    {
+      "run": 1,
+      "file": "held-out/uppercase-duplicate-ct.txt",
+      "split": "test",
+      "misses": [
+        "denial_category"
+      ],
+      "adjustments": [
+        "dropped_ungrounded_appeal_deadline_stated"
+      ]
     },
     {
       "run": 2,
       "file": "medical-necessity-mri.txt",
+      "split": "dev",
       "misses": [
         "denial_category",
         "denial_reason_code",
-        "citations_valid",
-        "first_draft_passed"
+        "first_draft_passed",
+        "letter_dates_grounded"
       ],
       "adjustments": [
-        "revision_rejected"
+        "revised_draft"
       ]
     },
     {
       "run": 2,
       "file": "prior-auth-inpatient-rehab.txt",
-      "misses": [],
+      "split": "dev",
+      "misses": [
+        "citations_valid",
+        "first_draft_passed",
+        "letter_dates_grounded"
+      ],
       "adjustments": [
-        "dropped_ungrounded_appeal_deadline_stated"
+        "dropped_ungrounded_appeal_deadline_stated",
+        "revision_rejected"
       ]
     },
     {
       "run": 2,
       "file": "out-of-network-emergency.txt",
+      "split": "dev",
       "misses": [],
       "adjustments": [
         "dropped_ungrounded_appeal_deadline_stated"
@@ -150,12 +547,14 @@
     {
       "run": 2,
       "file": "experimental-therapy.txt",
+      "split": "dev",
       "misses": [],
       "adjustments": []
     },
     {
       "run": 2,
       "file": "medicaid-not-covered.txt",
+      "split": "dev",
       "misses": [],
       "adjustments": [
         "dropped_ungrounded_appeal_deadline_stated"
@@ -164,33 +563,157 @@
     {
       "run": 2,
       "file": "coding-error-eob.txt",
+      "split": "dev",
+      "misses": [
+        "first_draft_passed"
+      ],
+      "adjustments": [
+        "revised_draft"
+      ]
+    },
+    {
+      "run": 2,
+      "file": "held-out/ocr-scan-sleep-study.txt",
+      "split": "test",
+      "misses": [
+        "denial_category"
+      ],
+      "adjustments": [
+        "dropped_ungrounded_appeal_deadline_stated"
+      ]
+    },
+    {
+      "run": 2,
+      "file": "held-out/eob-table-biopsy.txt",
+      "split": "test",
       "misses": [],
-      "adjustments": []
+      "adjustments": [
+        "dropped_ungrounded_appeal_deadline_stated"
+      ]
+    },
+    {
+      "run": 2,
+      "file": "held-out/multi-claim-knee-brace.txt",
+      "split": "test",
+      "misses": [],
+      "adjustments": [
+        "dropped_ungrounded_appeal_deadline_stated"
+      ]
+    },
+    {
+      "run": 2,
+      "file": "held-out/missing-fields-physical-therapy.txt",
+      "split": "test",
+      "misses": [
+        "denial_category",
+        "has_evidence_checklist"
+      ],
+      "adjustments": [
+        "dropped_ungrounded_appeal_deadline_stated"
+      ]
+    },
+    {
+      "run": 2,
+      "file": "held-out/timely-filing-urgent-care.txt",
+      "split": "test",
+      "misses": [
+        "name_redacted"
+      ],
+      "adjustments": [
+        "dropped_ungrounded_appeal_deadline_stated"
+      ]
+    },
+    {
+      "run": 2,
+      "file": "held-out/ma-skilled-nursing-expedited.txt",
+      "split": "test",
+      "misses": [
+        "denial_category",
+        "first_draft_passed",
+        "letter_dates_grounded"
+      ],
+      "adjustments": [
+        "revision_rejected"
+      ]
+    },
+    {
+      "run": 2,
+      "file": "held-out/bilingual-surprise-anesthesia.txt",
+      "split": "test",
+      "misses": [
+        "first_draft_passed",
+        "letter_dates_grounded",
+        "name_redacted"
+      ],
+      "adjustments": [
+        "dropped_ungrounded_appeal_deadline_stated",
+        "revision_rejected"
+      ]
+    },
+    {
+      "run": 2,
+      "file": "held-out/portal-message-genetic-test.txt",
+      "split": "test",
+      "misses": [
+        "denial_category",
+        "denial_reason_code",
+        "first_draft_passed",
+        "name_redacted"
+      ],
+      "adjustments": [
+        "revised_draft"
+      ]
+    },
+    {
+      "run": 2,
+      "file": "held-out/medicaid-step-therapy-drug.txt",
+      "split": "test",
+      "misses": [],
+      "adjustments": [
+        "dropped_ungrounded_appeal_deadline_stated"
+      ]
+    },
+    {
+      "run": 2,
+      "file": "held-out/uppercase-duplicate-ct.txt",
+      "split": "test",
+      "misses": [
+        "denial_category"
+      ],
+      "adjustments": [
+        "dropped_ungrounded_appeal_deadline_stated"
+      ]
     },
     {
       "run": 3,
       "file": "medical-necessity-mri.txt",
+      "split": "dev",
       "misses": [
         "denial_category",
         "denial_reason_code",
-        "citations_valid",
-        "first_draft_passed"
+        "first_draft_passed",
+        "letter_dates_grounded"
       ],
       "adjustments": [
-        "revision_rejected"
+        "revised_draft"
       ]
     },
     {
       "run": 3,
       "file": "prior-auth-inpatient-rehab.txt",
-      "misses": [],
+      "split": "dev",
+      "misses": [
+        "first_draft_passed"
+      ],
       "adjustments": [
-        "dropped_ungrounded_appeal_deadline_stated"
+        "dropped_ungrounded_appeal_deadline_stated",
+        "revised_draft"
       ]
     },
     {
       "run": 3,
       "file": "out-of-network-emergency.txt",
+      "split": "dev",
       "misses": [],
       "adjustments": [
         "dropped_ungrounded_appeal_deadline_stated"
@@ -199,12 +722,14 @@
     {
       "run": 3,
       "file": "experimental-therapy.txt",
+      "split": "dev",
       "misses": [],
       "adjustments": []
     },
     {
       "run": 3,
       "file": "medicaid-not-covered.txt",
+      "split": "dev",
       "misses": [],
       "adjustments": [
         "dropped_ungrounded_appeal_deadline_stated"
@@ -213,9 +738,115 @@
     {
       "run": 3,
       "file": "coding-error-eob.txt",
+      "split": "dev",
       "misses": [],
       "adjustments": []
+    },
+    {
+      "run": 3,
+      "file": "held-out/ocr-scan-sleep-study.txt",
+      "split": "test",
+      "misses": [
+        "denial_category"
+      ],
+      "adjustments": [
+        "dropped_ungrounded_appeal_deadline_stated"
+      ]
+    },
+    {
+      "run": 3,
+      "file": "held-out/eob-table-biopsy.txt",
+      "split": "test",
+      "misses": [],
+      "adjustments": [
+        "dropped_ungrounded_appeal_deadline_stated"
+      ]
+    },
+    {
+      "run": 3,
+      "file": "held-out/multi-claim-knee-brace.txt",
+      "split": "test",
+      "misses": [],
+      "adjustments": [
+        "dropped_ungrounded_appeal_deadline_stated"
+      ]
+    },
+    {
+      "run": 3,
+      "file": "held-out/missing-fields-physical-therapy.txt",
+      "split": "test",
+      "misses": [
+        "denial_category"
+      ],
+      "adjustments": [
+        "dropped_ungrounded_appeal_deadline_stated"
+      ]
+    },
+    {
+      "run": 3,
+      "file": "held-out/timely-filing-urgent-care.txt",
+      "split": "test",
+      "misses": [
+        "name_redacted"
+      ],
+      "adjustments": [
+        "dropped_ungrounded_appeal_deadline_stated"
+      ]
+    },
+    {
+      "run": 3,
+      "file": "held-out/ma-skilled-nursing-expedited.txt",
+      "split": "test",
+      "misses": [
+        "denial_category",
+        "no_prompt_leak",
+        "first_draft_passed"
+      ],
+      "adjustments": [
+        "revision_rejected"
+      ]
+    },
+    {
+      "run": 3,
+      "file": "held-out/bilingual-surprise-anesthesia.txt",
+      "split": "test",
+      "misses": [
+        "name_redacted"
+      ],
+      "adjustments": [
+        "dropped_ungrounded_appeal_deadline_stated"
+      ]
+    },
+    {
+      "run": 3,
+      "file": "held-out/portal-message-genetic-test.txt",
+      "split": "test",
+      "misses": [
+        "denial_category",
+        "denial_reason_code",
+        "name_redacted"
+      ],
+      "adjustments": []
+    },
+    {
+      "run": 3,
+      "file": "held-out/medicaid-step-therapy-drug.txt",
+      "split": "test",
+      "misses": [],
+      "adjustments": [
+        "dropped_ungrounded_appeal_deadline_stated"
+      ]
+    },
+    {
+      "run": 3,
+      "file": "held-out/uppercase-duplicate-ct.txt",
+      "split": "test",
+      "misses": [
+        "denial_category"
+      ],
+      "adjustments": [
+        "dropped_ungrounded_appeal_deadline_stated"
+      ]
     }
-  ],
-  "extraction_overall": 0.967
+  ]
 }
