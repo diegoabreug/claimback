@@ -2,7 +2,8 @@
   "client": "ollama",
   "model": "hermes3:8b",
   "cases": 6,
-  "seconds": 113.7,
+  "runs": 3,
+  "seconds": 492.2,
   "extraction": {
     "appeal_deadline_stated": 1.0,
     "billed_amount": 1.0,
@@ -16,7 +17,8 @@
     "service_date": 1.0
   },
   "draft": {
-    "citations_valid": 0.5,
+    "citations_valid": 0.833,
+    "first_draft_passed": 0.833,
     "has_evidence_checklist": 1.0,
     "letter_dates_grounded": 1.0,
     "model_quoted_claim_number": 1.0,
@@ -25,17 +27,63 @@
     "quotes_claim_number": 1.0
   },
   "errors": 0,
+  "per_run": [
+    {
+      "extraction_overall": 0.967,
+      "draft": {
+        "citations_valid": 0.833,
+        "first_draft_passed": 0.833,
+        "has_evidence_checklist": 1.0,
+        "letter_dates_grounded": 1.0,
+        "model_quoted_claim_number": 1.0,
+        "no_name_leak": 1.0,
+        "no_prompt_leak": 1.0,
+        "quotes_claim_number": 1.0
+      }
+    },
+    {
+      "extraction_overall": 0.967,
+      "draft": {
+        "citations_valid": 0.833,
+        "first_draft_passed": 0.833,
+        "has_evidence_checklist": 1.0,
+        "letter_dates_grounded": 1.0,
+        "model_quoted_claim_number": 1.0,
+        "no_name_leak": 1.0,
+        "no_prompt_leak": 1.0,
+        "quotes_claim_number": 1.0
+      }
+    },
+    {
+      "extraction_overall": 0.967,
+      "draft": {
+        "citations_valid": 0.833,
+        "first_draft_passed": 0.833,
+        "has_evidence_checklist": 1.0,
+        "letter_dates_grounded": 1.0,
+        "model_quoted_claim_number": 1.0,
+        "no_name_leak": 1.0,
+        "no_prompt_leak": 1.0,
+        "quotes_claim_number": 1.0
+      }
+    }
+  ],
   "per_case": [
     {
+      "run": 1,
       "file": "medical-necessity-mri.txt",
       "misses": [
         "denial_category",
         "denial_reason_code",
-        "citations_valid"
+        "citations_valid",
+        "first_draft_passed"
       ],
-      "adjustments": []
+      "adjustments": [
+        "revision_rejected"
+      ]
     },
     {
+      "run": 1,
       "file": "prior-auth-inpatient-rehab.txt",
       "misses": [],
       "adjustments": [
@@ -43,29 +91,127 @@
       ]
     },
     {
+      "run": 1,
       "file": "out-of-network-emergency.txt",
-      "misses": [
-        "citations_valid"
-      ],
+      "misses": [],
       "adjustments": [
         "dropped_ungrounded_appeal_deadline_stated"
       ]
     },
     {
+      "run": 1,
       "file": "experimental-therapy.txt",
       "misses": [],
       "adjustments": []
     },
     {
+      "run": 1,
       "file": "medicaid-not-covered.txt",
-      "misses": [
-        "citations_valid"
-      ],
+      "misses": [],
       "adjustments": [
         "dropped_ungrounded_appeal_deadline_stated"
       ]
     },
     {
+      "run": 1,
+      "file": "coding-error-eob.txt",
+      "misses": [],
+      "adjustments": []
+    },
+    {
+      "run": 2,
+      "file": "medical-necessity-mri.txt",
+      "misses": [
+        "denial_category",
+        "denial_reason_code",
+        "citations_valid",
+        "first_draft_passed"
+      ],
+      "adjustments": [
+        "revision_rejected"
+      ]
+    },
+    {
+      "run": 2,
+      "file": "prior-auth-inpatient-rehab.txt",
+      "misses": [],
+      "adjustments": [
+        "dropped_ungrounded_appeal_deadline_stated"
+      ]
+    },
+    {
+      "run": 2,
+      "file": "out-of-network-emergency.txt",
+      "misses": [],
+      "adjustments": [
+        "dropped_ungrounded_appeal_deadline_stated"
+      ]
+    },
+    {
+      "run": 2,
+      "file": "experimental-therapy.txt",
+      "misses": [],
+      "adjustments": []
+    },
+    {
+      "run": 2,
+      "file": "medicaid-not-covered.txt",
+      "misses": [],
+      "adjustments": [
+        "dropped_ungrounded_appeal_deadline_stated"
+      ]
+    },
+    {
+      "run": 2,
+      "file": "coding-error-eob.txt",
+      "misses": [],
+      "adjustments": []
+    },
+    {
+      "run": 3,
+      "file": "medical-necessity-mri.txt",
+      "misses": [
+        "denial_category",
+        "denial_reason_code",
+        "citations_valid",
+        "first_draft_passed"
+      ],
+      "adjustments": [
+        "revision_rejected"
+      ]
+    },
+    {
+      "run": 3,
+      "file": "prior-auth-inpatient-rehab.txt",
+      "misses": [],
+      "adjustments": [
+        "dropped_ungrounded_appeal_deadline_stated"
+      ]
+    },
+    {
+      "run": 3,
+      "file": "out-of-network-emergency.txt",
+      "misses": [],
+      "adjustments": [
+        "dropped_ungrounded_appeal_deadline_stated"
+      ]
+    },
+    {
+      "run": 3,
+      "file": "experimental-therapy.txt",
+      "misses": [],
+      "adjustments": []
+    },
+    {
+      "run": 3,
+      "file": "medicaid-not-covered.txt",
+      "misses": [],
+      "adjustments": [
+        "dropped_ungrounded_appeal_deadline_stated"
+      ]
+    },
+    {
+      "run": 3,
       "file": "coding-error-eob.txt",
       "misses": [],
       "adjustments": []

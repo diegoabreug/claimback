@@ -2,6 +2,7 @@
   "client": "demo",
   "model": "demo",
   "cases": 6,
+  "runs": 1,
   "seconds": 0.0,
   "extraction": {
     "appeal_deadline_stated": 0.833,
@@ -17,6 +18,7 @@
   },
   "draft": {
     "citations_valid": 1.0,
+    "first_draft_passed": 1.0,
     "has_evidence_checklist": 1.0,
     "letter_dates_grounded": 1.0,
     "model_quoted_claim_number": 1.0,
@@ -25,23 +27,42 @@
     "quotes_claim_number": 1.0
   },
   "errors": 0,
+  "per_run": [
+    {
+      "extraction_overall": 0.95,
+      "draft": {
+        "citations_valid": 1.0,
+        "first_draft_passed": 1.0,
+        "has_evidence_checklist": 1.0,
+        "letter_dates_grounded": 1.0,
+        "model_quoted_claim_number": 1.0,
+        "no_name_leak": 1.0,
+        "no_prompt_leak": 1.0,
+        "quotes_claim_number": 1.0
+      }
+    }
+  ],
   "per_case": [
     {
+      "run": 1,
       "file": "medical-necessity-mri.txt",
       "misses": [],
       "adjustments": []
     },
     {
+      "run": 1,
       "file": "prior-auth-inpatient-rehab.txt",
       "misses": [],
       "adjustments": []
     },
     {
+      "run": 1,
       "file": "out-of-network-emergency.txt",
       "misses": [],
       "adjustments": []
     },
     {
+      "run": 1,
       "file": "experimental-therapy.txt",
       "misses": [
         "appeal_deadline_stated"
@@ -49,6 +70,7 @@
       "adjustments": []
     },
     {
+      "run": 1,
       "file": "medicaid-not-covered.txt",
       "misses": [
         "denial_date"
@@ -58,6 +80,7 @@
       ]
     },
     {
+      "run": 1,
       "file": "coding-error-eob.txt",
       "misses": [
         "denial_date"

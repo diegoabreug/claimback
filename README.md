@@ -111,7 +111,7 @@ ClaimBack ships with an eval suite over synthetic denial letters in [`samples/`]
 
 ```bash
 python evals/run_evals.py --client demo     # offline baseline, free
-python evals/run_evals.py --client ollama   # local open model, free
+python evals/run_evals.py --client ollama --runs 3   # local open model, free; mean of 3 runs
 python evals/run_evals.py --client claude   # Claude, needs ANTHROPIC_API_KEY
 ```
 
@@ -124,22 +124,23 @@ It scores field-level extraction accuracy and these checks on each draft:
 - an evidence checklist is present
 - no patient-name leak
 
-Current results (6 cases):
+Current results (6 cases; Hermes is the mean of 3 runs):
 
 | Metric | Rule-based demo | Hermes 3 8B (local, Ollama) | Claude |
 |---|---|---|---|
 | Extraction accuracy (10 fields) | 95% | 97% | [pending](https://github.com/diegoabreug/claimback/issues/2) |
 | Appeal deadline field correct | 83% | 100% | pending |
-| Citations valid | 100% | 50% | pending |
+| Citations valid | 100% | 83% | pending |
+| First draft passed every check (no revision needed) | 100% | 83% | pending |
 | Letter dates grounded | 100% | 100% | pending |
 | Claim number written by the model | 100% | 100% | pending |
 | No prompt leak / no patient-name leak | 100% / 100% | 100% / 100% | pending |
-| Time for all 6 cases | <1 s | 114 s (RTX 5050 laptop GPU) | pending |
+| Time for all 6 cases | <1 s | ~164 s per run (RTX 5050 laptop GPU) | pending |
 
 How to read this:
 
 - **The rule-based baseline was written against these same samples**, so its score is an upper bound for rules, not a fair benchmark. It breaks on any layout it hasn't seen. Harder held-out cases (scanned PDFs, OCR noise, unusual layouts) are next on the [roadmap](https://github.com/diegoabreug/claimback/issues/1).
-- **Hermes 3 8B's main remaining weakness is citations.** In half the letters it cites no source at all. It never invented a source id, but an uncited letter fails the grounding check. Results also vary slightly between runs, because GPU inference isn't perfectly deterministic and retries use a small temperature.
+- **Hermes 3 8B's remaining weakness:** the MRI letter is written without citations in every run, and Hermes can't fix it when asked to revise. Results can vary between runs (GPU inference isn't perfectly deterministic, and retries use a small temperature), which is why the eval supports `--runs`.
 
 ### What the eval caught
 
@@ -151,6 +152,18 @@ Each of these was found by the eval, fixed, and then measured again:
 | The model turned "within 60 days" into an invented deadline date. | Prompt rule, plus a deterministic check that drops any extracted date not written in the letter ([`ground_dates`](claimback/pipeline.py)). | Deadline field 33% → 100%; the check still drops an invented date in 3 of 6 letters |
 | Letters left out the claim number. | Ask for it in the "Re:" line, with a code fallback that inserts it. | Written by the model in 2/6 → 6/6 letters |
 | One letter made the model loop until Ollama aborted. | Retry with a small temperature and repeat penalty, and cap the output length. | 0 errors; run time 279 s → 114 s |
+| Letters often cited no sources (33% valid across 3 runs). | Three experiments, each measured over 3 runs (below). | 33% → 83% |
+
+#### The citation experiments
+
+| Experiment | Citations valid | Letter dates grounded | What happened |
+|---|---|---|---|
+| Baseline | 33% | 100% | Citation rule only in the system prompt |
+| A: reminder at the end of the user message, listing the source ids | 94% | 78% | Biggest single win, but longer letters made the model slip on years ("July 29, 2023" for 2026) |
+| B: + dates given written out, ready to copy | 83% | 100% | Year slips gone (one run had a runaway generation, now caught by the output cap) |
+| C: + validator-driven repair | 83% | 100% | If a citation, date or prompt-leak check fails, the letter is sent back once with the exact problems, and the revision is kept only if it's better |
+
+The repair step ([`draft_problems`](claimback/pipeline.py)) works with any model and costs nothing when the first draft passes. Hermes 8B rarely improves its own letter when asked (its revisions were rejected in the final runs), so for this model the gain came from the prompt changes; the repair step is there for stronger models and as a safety net. Every revision is recorded in `adjustments`, and the eval reports how often the first draft passed on its own.
 
 Every fix applied to model output is recorded in the API response (`adjustments`) and shown in the UI, so a patient can see what ClaimBack corrected.
 
