@@ -28,6 +28,9 @@ from claimback.pipeline import analyze  # noqa: E402
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--client", choices=["demo", "claude", "ollama"], default="demo")
+    parser.add_argument(
+        "--runs", type=int, default=1, help="Repeat the suite to measure run-to-run variance."
+    )
     args = parser.parse_args()
 
     load_env(ROOT / ".env")
@@ -40,36 +43,60 @@ def main() -> int:
     label = getattr(llm, "model", args.client)
     cases = json.loads((ROOT / "evals" / "expected.json").read_text(encoding="utf-8"))["cases"]
 
-    extraction_rows, draft_rows, per_case = [], [], []
+    extraction_rows, draft_rows, per_case, runs = [], [], [], []
     started = time.perf_counter()
-    for case in cases:
-        text = (ROOT / "samples" / case["file"]).read_text(encoding="utf-8")
-        try:
-            result = analyze(llm, text=text)
-        except Exception as e:  # a failed case scores zero but doesn't stop the run
-            extraction_rows.append({f: False for f in FIELDS})
-            draft_rows.append({})
-            per_case.append({"file": case["file"], "error": f"{type(e).__name__}: {e}"})
-            print(f"{case['file']:<36} ERROR {type(e).__name__}: {e}")
-            continue
-        ex = score_extraction(result.extraction, case["expected"])
-        dr = score_draft(result, case.get("patient_name"), source_text=text)
-        extraction_rows.append(ex)
-        draft_rows.append(dr)
-        misses = [k for k, ok in {**ex, **dr}.items() if not ok]
-        per_case.append(
-            {"file": case["file"], "misses": misses, "adjustments": result.adjustments}
+    for run in range(1, args.runs + 1):
+        if args.runs > 1:
+            print(f"\n--- run {run}/{args.runs}")
+        run_ex, run_dr = [], []
+        for case in cases:
+            text = (ROOT / "samples" / case["file"]).read_text(encoding="utf-8")
+            try:
+                result = analyze(llm, text=text)
+            except Exception as e:  # a failed case scores zero but doesn't stop the run
+                run_ex.append({f: False for f in FIELDS})
+                run_dr.append({})
+                per_case.append(
+                    {"run": run, "file": case["file"], "error": f"{type(e).__name__}: {e}"}
+                )
+                print(f"{case['file']:<36} ERROR {type(e).__name__}: {e}")
+                continue
+            ex = score_extraction(result.extraction, case["expected"])
+            dr = score_draft(result, case.get("patient_name"), source_text=text)
+            run_ex.append(ex)
+            run_dr.append(dr)
+            misses = [k for k, ok in {**ex, **dr}.items() if not ok]
+            per_case.append(
+                {
+                    "run": run,
+                    "file": case["file"],
+                    "misses": misses,
+                    "adjustments": result.adjustments,
+                }
+            )
+            print(f"{case['file']:<36} {'ok' if not misses else 'missed: ' + ', '.join(misses)}")
+        extraction_rows += run_ex
+        draft_rows += run_dr
+        run_extraction = summarize(run_ex)
+        runs.append(
+            {
+                "extraction_overall": round(
+                    sum(run_extraction.values()) / len(run_extraction), 3
+                ),
+                "draft": summarize(run_dr),
+            }
         )
-        print(f"{case['file']:<36} {'ok' if not misses else 'missed: ' + ', '.join(misses)}")
 
     report = {
         "client": args.client,
         "model": label,
         "cases": len(cases),
+        "runs": args.runs,
         "seconds": round(time.perf_counter() - started, 1),
         "extraction": summarize(extraction_rows),
         "draft": summarize(draft_rows),
         "errors": sum("error" in c for c in per_case),
+        "per_run": runs,
         "per_case": per_case,
     }
     overall = sum(report["extraction"].values()) / len(report["extraction"])
@@ -79,12 +106,17 @@ def main() -> int:
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
 
-    print(f"\n| Field | {label} |\n|---|---|")
+    def spread(values: list[float]) -> str:
+        return f" (runs: {min(values):.0%}-{max(values):.0%})" if len(values) > 1 else ""
+
+    title = f"{label}, mean of {args.runs} runs" if args.runs > 1 else label
+    print(f"\n| Field | {title} |\n|---|---|")
     for f in FIELDS:
         print(f"| {f} | {report['extraction'][f]:.0%} |")
-    print(f"| **extraction overall** | **{overall:.0%}** |")
+    overall_runs = [r["extraction_overall"] for r in runs]
+    print(f"| **extraction overall** | **{overall:.0%}**{spread(overall_runs)} |")
     for k, v in report["draft"].items():
-        print(f"| {k} | {v:.0%} |")
+        print(f"| {k} | {v:.0%}{spread([r['draft'].get(k, 0.0) for r in runs])} |")
     print(f"\nReport written to {out.relative_to(ROOT)}")
     return 0
 
