@@ -44,6 +44,22 @@ def ground_dates(extraction: DenialExtraction, source_text: str) -> list[str]:
     return dropped
 
 
+def _compact(value: str) -> str:
+    return re.sub(r"[^A-Z0-9]", "", value.upper())
+
+
+def ground_codes(extraction: DenialExtraction, source_text: str) -> list[str]:
+    """Drop a reason code that is not written in the letter, ignoring spaces and dashes.
+
+    A made-up code points the appeal at the wrong rule, so no code beats a wrong one.
+    """
+    code = extraction.denial_reason_code
+    if code and _compact(code) not in _compact(source_text):
+        extraction.denial_reason_code = None
+        return ["dropped_ungrounded_denial_reason_code"]
+    return []
+
+
 def ensure_claim_number(draft: AppealDraft, claim_number: str | None) -> list[str]:
     """Insurers route appeals by claim number, so the letter must always carry it."""
     if not claim_number or claim_number in draft.letter:
@@ -146,6 +162,7 @@ def analyze(
     adjustments: list[str] = []
     if text and document is None:
         adjustments += ground_dates(extraction, text)
+        adjustments += ground_codes(extraction, text)
     deadlines = compute_deadlines(extraction, today=today)
     passages = (retriever or Retriever()).for_denial(extraction)
     draft_args = dict(

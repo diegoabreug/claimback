@@ -204,6 +204,7 @@ function render(res) {
     dropped_ungrounded_appeal_deadline_stated: "Ignored an appeal deadline the AI reported that isn't written in your letter.",
     dropped_ungrounded_denial_date: "Ignored a denial date the AI reported that isn't written in your letter.",
     dropped_ungrounded_service_date: "Ignored a service date the AI reported that isn't written in your letter.",
+    dropped_ungrounded_denial_reason_code: "Ignored a denial code the AI reported that isn't written in your letter.",
   };
   $("adjustments").innerHTML = (res.adjustments || []).map(a => `<li>${esc(notes[a] || a)}</li>`).join("");
   $("adjustments").hidden = !(res.adjustments || []).length;

@@ -20,6 +20,7 @@ from claimback.pipeline import (
     check_citations,
     draft_problems,
     ensure_claim_number,
+    ground_codes,
     ground_dates,
 )
 
@@ -261,3 +262,14 @@ def test_claim_number_checks_do_not_apply_without_a_claim_number():
     scores = score_draft(result)
     assert "quotes_claim_number" not in scores
     assert "model_quoted_claim_number" not in scores
+
+
+def test_ground_codes_drops_a_code_not_in_the_letter():
+    ex = DenialExtraction(denial_reason_text="x", denial_reason_code="CO-50")
+    assert ground_codes(ex, "Not medically necessary.") == [
+        "dropped_ungrounded_denial_reason_code"
+    ]
+    assert ex.denial_reason_code is None
+    kept = DenialExtraction(denial_reason_text="x", denial_reason_code="CO-50")
+    assert ground_codes(kept, "Adjustment: CO 50") == []
+    assert kept.denial_reason_code == "CO-50"
