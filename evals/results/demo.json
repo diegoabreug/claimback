@@ -3,7 +3,7 @@
   "model": "demo",
   "cases": 16,
   "runs": 1,
-  "seconds": 0.1,
+  "seconds": 0.0,
   "errors": 0,
   "splits": {
     "dev": {
