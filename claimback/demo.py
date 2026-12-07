@@ -105,6 +105,7 @@ class HeuristicClient:
         passages: list[Passage],
         deadlines: list[Deadline],
         patient_notes: str | None = None,
+        feedback: str | None = None,
     ) -> AppealDraft:
         cite = [p.id for p in passages[:3]]
         refs = " ".join(f"[{c}]" for c in cite)

@@ -154,8 +154,9 @@ class OllamaClient:
         passages: list[Passage],
         deadlines: list[Deadline],
         patient_notes: str | None = None,
+        feedback: str | None = None,
     ) -> AppealDraft:
-        user = build_draft_prompt(extraction, passages, deadlines, patient_notes)
+        user = build_draft_prompt(extraction, passages, deadlines, patient_notes, feedback)
         return self._structured(
             system=DRAFT_SYSTEM, user=f"{user} Reply as JSON.", schema=AppealDraft
         )

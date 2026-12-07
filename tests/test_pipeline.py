@@ -1,4 +1,5 @@
 import json
+import re
 from datetime import date
 from pathlib import Path
 
@@ -8,7 +9,13 @@ from claimback.dates import dates_in
 from claimback.demo import HeuristicClient
 from claimback.evaluation import score_draft, score_extraction, summarize
 from claimback.models import AppealDraft, DenialExtraction, Passage
-from claimback.pipeline import analyze, check_citations, ensure_claim_number, ground_dates
+from claimback.pipeline import (
+    analyze,
+    check_citations,
+    draft_problems,
+    ensure_claim_number,
+    ground_dates,
+)
 
 ROOT = Path(__file__).resolve().parent.parent
 CASES = json.loads((ROOT / "evals" / "expected.json").read_text(encoding="utf-8"))["cases"]
@@ -145,6 +152,68 @@ def test_score_draft_flags_invented_dates_and_prompt_leaks():
     scores = score_draft(result, source_text=text)
     assert scores["letter_dates_grounded"] is False
     assert scores["no_prompt_leak"] is False
+
+
+MRI = (ROOT / "samples" / "medical-necessity-mri.txt").read_text(encoding="utf-8")
+
+
+class Uncited(HeuristicClient):
+    """First draft has no citations; behaviour of the revision is configurable."""
+
+    def __init__(self, revision="fixed"):
+        self.revision = revision
+        self.feedback = []
+
+    def draft(self, **kw):
+        self.feedback.append(kw.get("feedback"))
+        d = super().draft(**kw)
+        first = kw.get("feedback") is None
+        if first or self.revision == "still_bad":
+            d.letter = re.sub(r"\[S\d+\]", "", d.letter)
+        if not first and self.revision == "error":
+            raise RuntimeError("local model returned invalid JSON")
+        return d
+
+
+def test_failed_check_triggers_one_revision_with_specific_feedback():
+    client = Uncited("fixed")
+    result = analyze(client, text=MRI)
+    assert result.adjustments.count("revised_draft") == 1
+    assert result.citation_check.ok
+    assert client.feedback[0] is None
+    assert "cites no sources" in client.feedback[1]
+    assert "<previous_letter>" in client.feedback[1]
+    assert score_draft(result)["first_draft_passed"] is False
+
+
+def test_revision_that_is_not_better_is_rejected():
+    result = analyze(Uncited("still_bad"), text=MRI)
+    assert "revision_rejected" in result.adjustments
+    assert result.citation_check.uncited_letter
+
+
+def test_revision_error_keeps_first_draft():
+    result = analyze(Uncited("error"), text=MRI)
+    assert "revision_failed" in result.adjustments
+    assert result.draft.letter
+
+
+def test_draft_problems_lists_invented_dates():
+    draft = AppealDraft(letter="Seen on July 29, 2023 [S1].")
+    problems = draft_problems(draft, [passage(1)], {date(2026, 7, 29)})
+    assert len(problems) == 1 and "July 29, 2023" in problems[0]
+
+
+def test_draft_problems_flags_prompt_leaks():
+    draft = AppealDraft(letter="The billed amount was $685 [denial_facts] [S1].")
+    problems = draft_problems(draft, [passage(1)], set())
+    assert len(problems) == 1 and "internal tags" in problems[0]
+
+
+def test_passing_draft_is_not_revised():
+    result = analyze(HeuristicClient(), text=MRI)
+    assert not any(a.startswith("revis") for a in result.adjustments)
+    assert score_draft(result)["first_draft_passed"] is True
 
 
 def test_summarize_averages_per_key():

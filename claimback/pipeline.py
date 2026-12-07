@@ -8,11 +8,23 @@ from datetime import date
 from .dates import dates_in
 from .deadlines import compute_deadlines
 from .llm import LLMClient
-from .models import AnalysisResult, AppealDraft, CitationCheck, DenialExtraction, Passage
+from .models import (
+    AnalysisResult,
+    AppealDraft,
+    CitationCheck,
+    Deadline,
+    DenialExtraction,
+    Passage,
+)
 from .redact import redact
 from .retrieve import Retriever
 
 _CITATION = re.compile(r"\[(S\d+)\]")
+# Internal prompt tags that must never appear in a letter sent to an insurer.
+PROMPT_LEAK = re.compile(
+    r"\[(?:denial_facts|sources|patient_notes|deadlines|key_dates)\]"
+    r"|</?(?:source|sources|denial_facts|key_dates|revision_request|previous_letter)\b"
+)
 DATE_FIELDS = ("service_date", "denial_date", "appeal_deadline_stated")
 
 
@@ -58,6 +70,56 @@ def check_citations(draft: AppealDraft, passages: list[Passage]) -> CitationChec
     )
 
 
+def _allowed_dates(
+    extraction: DenialExtraction, deadlines: list[Deadline], source_text: str | None
+) -> set[date]:
+    """Dates a letter may mention: those in the denial, plus computed deadlines."""
+    if source_text is not None:
+        allowed = dates_in(source_text)
+    else:
+        allowed = {getattr(extraction, f) for f in DATE_FIELDS} - {None}
+    return allowed | {d.due for d in deadlines if d.due}
+
+
+def draft_problems(draft: AppealDraft, passages: list[Passage], allowed: set[date]) -> list[str]:
+    """Deterministic checks a letter must pass, phrased as instructions to fix it."""
+    problems = []
+    check = check_citations(draft, passages)
+    ids = ", ".join(p.id for p in passages)
+    if check.uncited_letter:
+        problems.append(
+            "The letter cites no sources. After each statement about rights, rules or "
+            f"deadlines, add the id of the source that supports it, like [S1]. Ids: {ids}."
+        )
+    if check.invalid:
+        problems.append(
+            f"These citation ids do not exist: {', '.join(check.invalid)}. Use only: {ids}."
+        )
+    if PROMPT_LEAK.search(draft.letter):
+        problems.append(
+            "The letter contains internal tags such as [denial_facts] or <source>. "
+            "Remove them; the letter goes to the insurer as written."
+        )
+    invented = sorted(dates_in(draft.letter) - allowed)
+    if invented:
+        shown = ", ".join(f"{d:%B} {d.day}, {d.year}" for d in invented)
+        problems.append(
+            f"These dates are not in the denial letter or the deadlines: {shown}. "
+            "Use only the dates given in <key_dates> and <deadlines>."
+        )
+    return problems
+
+
+def revision_request(draft: AppealDraft, problems: list[str]) -> str:
+    bullet_list = "\n".join(f"- {p}" for p in problems)
+    return (
+        f"Your previous letter failed these checks:\n{bullet_list}\n\n"
+        f"<previous_letter>\n{draft.letter}\n</previous_letter>\n\n"
+        "Return the full corrected letter, evidence checklist and next steps. "
+        "Keep everything that was already correct."
+    )
+
+
 def analyze(
     llm: LLMClient,
     *,
@@ -86,12 +148,30 @@ def analyze(
         adjustments += ground_dates(extraction, text)
     deadlines = compute_deadlines(extraction, today=today)
     passages = (retriever or Retriever()).for_denial(extraction)
-    draft = llm.draft(
+    draft_args = dict(
         extraction=extraction,
         passages=passages,
         deadlines=deadlines,
         patient_notes=patient_notes,
     )
+    draft = llm.draft(**draft_args)
+
+    # Validator-driven repair: if a deterministic check fails, send the letter back
+    # once with the exact problems, and keep the revision only if it is better.
+    allowed = _allowed_dates(extraction, deadlines, text if document is None else None)
+    problems = draft_problems(draft, passages, allowed)
+    if problems:
+        try:
+            revised = llm.draft(**draft_args, feedback=revision_request(draft, problems))
+        except RuntimeError:  # refusals, invalid local-model output, server errors
+            adjustments.append("revision_failed")
+        else:
+            if len(draft_problems(revised, passages, allowed)) < len(problems):
+                draft = revised
+                adjustments.append("revised_draft")
+            else:
+                adjustments.append("revision_rejected")
+
     adjustments += ensure_claim_number(draft, extraction.claim_number)
     citation_check = check_citations(draft, passages)
     # Trust what the letter actually cites over what the model says it cited.

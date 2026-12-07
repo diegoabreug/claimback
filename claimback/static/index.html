@@ -198,6 +198,9 @@ function render(res) {
   $("citecheck").className = "badge" + (ok ? "" : " warn");
   const notes = {
     inserted_claim_number: "ClaimBack added your claim number to the letter.",
+    revised_draft: "The first draft failed a citation or date check, so ClaimBack had it revised once.",
+    revision_rejected: "A revision was tried but wasn't better, so the first draft is shown. Check its citations.",
+    revision_failed: "A revision was tried but failed, so the first draft is shown. Check its citations.",
     dropped_ungrounded_appeal_deadline_stated: "Ignored an appeal deadline the AI reported that isn't written in your letter.",
     dropped_ungrounded_denial_date: "Ignored a denial date the AI reported that isn't written in your letter.",
     dropped_ungrounded_service_date: "Ignored a service date the AI reported that isn't written in your letter.",

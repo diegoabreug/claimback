@@ -79,6 +79,7 @@ class LLMClient(Protocol):
         passages: list[Passage],
         deadlines: list[Deadline],
         patient_notes: str | None = None,
+        feedback: str | None = None,
     ) -> AppealDraft: ...
 
 
@@ -104,18 +105,35 @@ def build_draft_prompt(
     passages: list[Passage],
     deadlines: list[Deadline],
     patient_notes: str | None,
+    feedback: str | None = None,
 ) -> str:
     """User message for the drafting call, shared by every model client."""
+    # Small models copy written-out dates reliably but slip on the year when they
+    # convert ISO dates themselves, so the letter's dates are given ready to copy.
+    key_dates = [
+        f"{label}: {d:%B} {d.day}, {d.year}"
+        for label, d in (
+            ("Date of service", extraction.service_date),
+            ("Date of denial notice", extraction.denial_date),
+            ("Appeal deadline stated in the letter", extraction.appeal_deadline_stated),
+        )
+        if d
+    ]
     return "\n\n".join(
         [
             f"<sources>\n{format_sources(passages)}\n</sources>",
             f"<denial_facts>\n{extraction.model_dump_json(indent=2)}\n</denial_facts>",
+            "<key_dates>\n"
+            + ("\n".join(key_dates) or "(none found)")
+            + "\nWrite any of these dates exactly as shown here.\n</key_dates>",
             "<deadlines>\n"
             + json.dumps([d.model_dump(mode="json") for d in deadlines], indent=2)
             + "\n</deadlines>",
             f"<patient_notes>\n{patient_notes or '(none provided)'}\n</patient_notes>",
-            "Draft the appeal.",
+            "Draft the appeal. Cite the sources inline as [S1], [S2] and so on, after each "
+            f"statement they support. Available ids: {', '.join(p.id for p in passages)}.",
         ]
+        + ([f"<revision_request>\n{feedback}\n</revision_request>"] if feedback else [])
     )
 
 
@@ -175,8 +193,9 @@ class ClaudeClient:
         passages: list[Passage],
         deadlines: list[Deadline],
         patient_notes: str | None = None,
+        feedback: str | None = None,
     ) -> AppealDraft:
-        prompt = build_draft_prompt(extraction, passages, deadlines, patient_notes)
+        prompt = build_draft_prompt(extraction, passages, deadlines, patient_notes, feedback)
         return self._parse(
             system=DRAFT_SYSTEM,
             content=[{"type": "text", "text": prompt}],
