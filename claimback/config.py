@@ -45,6 +45,26 @@ def make_client(name: str | None = None) -> LLMClient:
     return HeuristicClient()
 
 
+# The local judge is a different model family from the local drafter (Hermes), so the
+# judge isn't grading its own writing: models tend to rate their own output higher.
+DEFAULT_JUDGE_MODEL = "qwen3:8b"
+
+
+def make_judge(name: str = "ollama", model: str | None = None):
+    """A grader for `claimback.judge`: Claude, or a local model served by Ollama."""
+    if name == "claude":
+        from .llm import ClaudeClient
+
+        return ClaudeClient(model=model)
+    if name == "ollama":
+        from .local import OllamaClient
+
+        model = model or os.environ.get("CLAIMBACK_JUDGE_MODEL", DEFAULT_JUDGE_MODEL)
+        # Grading is a short yes/no task; Qwen 3's thinking mode only adds minutes.
+        return OllamaClient(model=model, think=False if model.startswith("qwen3") else None)
+    raise ValueError(f"Judge must be 'claude' or 'ollama', got {name!r}")
+
+
 def load_env(path: Path | str = ".env") -> list[str]:
     """Load KEY=value lines into os.environ without overriding variables already set.
 

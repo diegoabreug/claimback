@@ -73,6 +73,7 @@ class OllamaClient:
         host: str | None = None,
         timeout: float = 300.0,
         max_attempts: int = 2,
+        think: bool | None = None,
     ):
         self.model = model or os.environ.get("CLAIMBACK_LOCAL_MODEL", DEFAULT_LOCAL_MODEL)
         self.host = (host or os.environ.get("OLLAMA_HOST", DEFAULT_HOST)).rstrip("/")
@@ -80,6 +81,9 @@ class OllamaClient:
             self.host = f"http://{self.host}"
         self.timeout = timeout
         self.max_attempts = max_attempts
+        # Reasoning models (Qwen 3) think before answering unless told not to. None
+        # leaves the field out, for models such as Hermes that don't support it.
+        self.think = think
 
     def _post(self, payload: dict[str, Any]) -> dict[str, Any]:
         req = urllib.request.Request(
@@ -98,7 +102,8 @@ class OllamaClient:
                 f"Can't reach Ollama at {self.host}. Is it running? (`ollama serve`)"
             ) from e
 
-    def _structured(self, *, system: str, user: str, schema: type[T]) -> T:
+    def structured(self, *, system: str, user: str, schema: type[T]) -> T:
+        """One prompt, one schema-validated answer. Also used by the LLM judge."""
         payload = {
             "model": self.model,
             "messages": [
@@ -108,6 +113,8 @@ class OllamaClient:
             "format": output_schema(schema),
             "stream": False,
         }
+        if self.think is not None:
+            payload["think"] = self.think
         last_error: Exception | None = None
         for attempt in range(self.max_attempts):
             payload["options"] = self._options(attempt)
@@ -145,7 +152,7 @@ class OllamaClient:
         if not text:
             raise ValueError("Provide denial text.")
         user = f"<denial_letter>\n{text}\n</denial_letter>\n\nExtract the denial facts as JSON."
-        return self._structured(system=EXTRACT_SYSTEM, user=user, schema=DenialExtraction)
+        return self.structured(system=EXTRACT_SYSTEM, user=user, schema=DenialExtraction)
 
     def draft(
         self,
@@ -157,6 +164,6 @@ class OllamaClient:
         feedback: str | None = None,
     ) -> AppealDraft:
         user = build_draft_prompt(extraction, passages, deadlines, patient_notes, feedback)
-        return self._structured(
+        return self.structured(
             system=DRAFT_SYSTEM, user=f"{user} Reply as JSON.", schema=AppealDraft
         )

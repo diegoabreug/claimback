@@ -3,11 +3,13 @@
     python evals/run_evals.py --client demo                 # offline baseline, free
     python evals/run_evals.py --client ollama --runs 3      # local open model, mean of 3 runs
     python evals/run_evals.py --client claude --split test  # held-out cases only
+    python evals/run_evals.py --client ollama --judge       # + rubric scores from a judge
 
 Cases in evals/expected.json carry a split: `dev` (the clean letters the pipeline was
 built against) or `test` (held-out messy layouts, never used for tuning). Scores are
-reported per split. Writes a JSON report to evals/results/<client>.json and prints a
-markdown table.
+reported per split. `--judge` adds an LLM-as-judge rubric (see claimback/judge.py):
+a separate grader call scores each letter pass/fail on five criteria. Writes a JSON
+report to evals/results/<client>.json and prints a markdown table.
 """
 
 from __future__ import annotations
@@ -22,7 +24,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from claimback.config import load_env, make_client  # noqa: E402
+from claimback.config import load_env, make_client, make_judge  # noqa: E402
 from claimback.evaluation import (  # noqa: E402
     DRAFT_CHECKS,
     FIELDS,
@@ -31,6 +33,7 @@ from claimback.evaluation import (  # noqa: E402
     score_extraction,
     summarize,
 )
+from claimback.judge import CRITERIA, judge_letter  # noqa: E402
 from claimback.pipeline import analyze  # noqa: E402
 
 SPLITS = ("dev", "test")
@@ -46,6 +49,7 @@ def block(rows: list[dict]) -> dict:
         else 0.0,
         "extraction": extraction,
         "draft": summarize([r["draft"] for r in rows]),
+        "judge": summarize([r["judge"] for r in rows if r["judge"]]),
     }
 
 
@@ -57,7 +61,7 @@ def by_split(rows: list[dict]) -> dict[str, dict]:
     return out
 
 
-def score_case(llm, case: dict, text: str) -> tuple[dict, dict, dict]:
+def score_case(llm, case: dict, text: str, judge=None) -> tuple[dict, dict, dict, dict]:
     name = case.get("patient_name")
     try:
         result = analyze(llm, text=text)
@@ -68,14 +72,29 @@ def score_case(llm, case: dict, text: str) -> tuple[dict, dict, dict]:
         return (
             {f: False for f in FIELDS},
             failed,
+            {},  # no letter, nothing to judge
             {"error": f"{type(e).__name__}: {e}"},
         )
     ex = score_extraction(result.extraction, case["expected"])
     dr = score_draft(result, name, source_text=text)
     if name:
         dr["name_redacted"] = name_redacted(text, name)
-    misses = [k for k, ok in {**ex, **dr}.items() if not ok]
-    return ex, dr, {"misses": misses, "adjustments": result.adjustments}
+    info = {"adjustments": result.adjustments}
+    verdicts: dict[str, bool] = {}
+    if judge is not None:
+        try:
+            grade = judge_letter(judge, result.draft, result.extraction)
+        except Exception as e:  # a judge failure is reported, not scored as a bad letter
+            info["judge_error"] = f"{type(e).__name__}: {e}"
+        else:
+            verdicts = grade.passes()
+            info["judge_evidence"] = {
+                c: grade.evidence(c) for c, ok in verdicts.items() if not ok
+            }
+    info["misses"] = [k for k, ok in {**ex, **dr}.items() if not ok] + [
+        f"judge:{k}" for k, ok in verdicts.items() if not ok
+    ]
+    return ex, dr, verdicts, info
 
 
 def main() -> int:
@@ -85,15 +104,24 @@ def main() -> int:
         "--runs", type=int, default=1, help="Repeat the suite to measure run-to-run variance."
     )
     parser.add_argument("--split", choices=["all", *SPLITS], default="all")
+    parser.add_argument(
+        "--judge",
+        nargs="?",
+        const="ollama",
+        choices=["ollama", "claude"],
+        help="Grade every letter with an LLM judge (default: local Qwen 3 8B via Ollama).",
+    )
+    parser.add_argument("--judge-model", help="Override the judge model.")
     args = parser.parse_args()
 
     load_env(ROOT / ".env")
-    if args.client == "claude" and not (
+    if "claude" in (args.client, args.judge) and not (
         os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN")
     ):
         sys.exit("No ANTHROPIC_API_KEY found. Add it to .env (see .env.example).")
 
     llm = make_client(args.client)
+    judge = make_judge(args.judge, args.judge_model) if args.judge else None
     label = getattr(llm, "model", args.client)
     cases = json.loads((ROOT / "evals" / "expected.json").read_text(encoding="utf-8"))["cases"]
     cases = [c for c in cases if args.split == "all" or c["split"] == args.split]
@@ -106,8 +134,10 @@ def main() -> int:
         run_rows = []
         for case in cases:
             text = (ROOT / "samples" / case["file"]).read_text(encoding="utf-8")
-            ex, dr, info = score_case(llm, case, text)
-            run_rows.append({"split": case["split"], "extraction": ex, "draft": dr})
+            ex, dr, verdicts, info = score_case(llm, case, text, judge)
+            run_rows.append(
+                {"split": case["split"], "extraction": ex, "draft": dr, "judge": verdicts}
+            )
             per_case.append({"run": run, "file": case["file"], "split": case["split"], **info})
             status = (
                 f"ERROR {info['error']}"
@@ -126,11 +156,16 @@ def main() -> int:
         "runs": args.runs,
         "seconds": round(time.perf_counter() - started, 1),
         "errors": sum("error" in c for c in per_case),
+        "judge": {"client": args.judge, "model": judge.model, "criteria": list(CRITERIA)}
+        if judge
+        else None,
+        "judge_errors": sum("judge_error" in c for c in per_case),
         "splits": splits,
         "per_run": runs,
         "per_case": per_case,
     }
-    out = ROOT / "evals" / "results" / f"{args.client}.json"
+    name = f"{args.client}_judged_by_{args.judge}" if judge else args.client
+    out = ROOT / "evals" / "results" / f"{name}.json"
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
 
@@ -167,6 +202,20 @@ def main() -> int:
                 )
                 + " |"
             )
+    if judge:
+        print(f"| *judge: {judge.model}* |" + " |" * len(cols))
+        for k in CRITERIA:
+            print(
+                f"| {k} | "
+                + " | ".join(
+                    cell(s, splits[s]["judge"][k], lambda b, k=k: b["judge"].get(k, 0.0))
+                    if k in splits[s]["judge"]
+                    else "-"
+                    for s in cols
+                )
+                + " |"
+            )
+        print(f"\nJudge errors: {report['judge_errors']}.")
     print(f"\nErrors: {report['errors']}. Report written to {out.relative_to(ROOT)}")
     return 0
 

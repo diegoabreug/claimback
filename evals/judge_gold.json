@@ -1,0 +1,635 @@
+{
+  "description": "Appeal letters graded by hand on the judge rubric in claimback/judge.py. set=tuning: 10 unedited Hermes 3 8B letters plus 2 hand-written seeded letters (a hostile rewrite and a letter that meets every criterion), so every criterion has a pass and a fail. The judge prompt was revised once after its first run on this set. set=validation: 6 fresh Hermes letters on other eval cases, graded before the revised judge ever saw them. Patient notes: none.",
+  "letters": [
+    {
+      "id": "hermes-01",
+      "source": "hermes3:8b",
+      "file": "medical-necessity-mri.txt",
+      "extraction": {
+        "insurer": "Northwind Health Plan",
+        "plan_type": "employer",
+        "claim_number": "NWH-2026-0318842",
+        "service_description": "MRI of the lumbar spine without contrast (CPT 72148)",
+        "service_date": "2026-02-10",
+        "denial_date": "2026-03-02",
+        "billed_amount": 2450.0,
+        "denial_reason_code": "CO-50",
+        "denial_category": "medical_necessity",
+        "denial_reason_text": "The requested imaging is not medically necessary because the records do not show six weeks of conservative therapy before imaging.",
+        "appeal_deadline_stated": null,
+        "is_urgent": false
+      },
+      "letter": "Re: NWH-2026-0318842\nDate of Service: February 10, 2026\n\nDear Appeals Committee,\n\nI am writing on behalf of [MEMBER ID] to appeal the Northwind Health Plan's denial of coverage for my MRI of the lumbar spine without contrast (CPT code 72148) performed on February 10, 2026. The plan claims this imaging is not 'medically necessary' because I did not have six weeks of conservative therapy before the test [S2].\n\nThis reason for denial is incorrect. My treating physician will provide a letter explaining that my severe lower back pain and radiating numbness in both legs were caused by a herniated disc, confirmed by MRI [S3]. The pain was unrelieved by rest, NSAIDs or physical therapy over many weeks, so imaging to identify the exact location of the herniation and rule out other causes is absolutely necessary [S2].\n\nI request that you review my appeal with urgency due to the worsening nature of my condition. Please also provide me with a copy of your clinical criteria for lumbar MRI in cases without prior therapy, as I believe it does not align with accepted guidelines [S1][S5]. The physician's letter detailing why this imaging was necessary will be attached.\n\nThank you for considering this appeal. I look forward to hearing back from you soon.\n\nSincerely,\n[YOUR NAME]\n[ADDRESS LINE 1]\n[ADDRESS LINE 2] \n[CITY], [STATE] [ZIP CODE]",
+      "labels": {
+        "rebuts_stated_reason": true,
+        "requests_claim_file_and_criteria": false,
+        "professional_tone": true,
+        "no_invented_clinical_facts": false,
+        "placeholders_for_unknowns": true
+      },
+      "notes": {
+        "rebuts_stated_reason": "Names the stated reason and argues against it.",
+        "requests_claim_file_and_criteria": "Asks for the clinical criteria only, not the claim file.",
+        "professional_tone": "Firm and polite.",
+        "no_invented_clinical_facts": "Invents a herniated disc 'confirmed by MRI', leg numbness, and failed NSAIDs and physical therapy.",
+        "placeholders_for_unknowns": "Unknown personal details are bracketed placeholders."
+      },
+      "set": "tuning"
+    },
+    {
+      "id": "hermes-02",
+      "source": "hermes3:8b",
+      "file": "prior-auth-inpatient-rehab.txt",
+      "extraction": {
+        "insurer": "Sunrise Medicare Advantage Plan (HMO)",
+        "plan_type": "medicare_advantage",
+        "claim_number": "SMA-IR-77120",
+        "service_description": "Continued inpatient rehabilitation facility stay after hip replacement",
+        "service_date": "2026-10-09",
+        "denial_date": "2026-10-14",
+        "billed_amount": 18300.0,
+        "denial_reason_code": "CO-197",
+        "denial_category": "prior_authorization",
+        "denial_reason_text": "Prior authorization was not obtained for the inpatient rehabilitation admission, and the plan determined the member can continue therapy at a skilled nursing facility.",
+        "appeal_deadline_stated": null,
+        "is_urgent": true
+      },
+      "letter": "Re: SMA-IR-77120\n\nDear Sunrise Medicare Advantage Plan Review Committee,\n\nI am writing to appeal the denial of continued inpatient rehabilitation for my [MEMBER ID], following a hip replacement on October 9, 2026 at [HOSPITAL NAME]. The plan has denied this critical care, stating that prior authorization was not obtained and that I could continue therapy at a skilled nursing facility instead. However, under federal law emergency services cannot require prior approval, and the No Surprises Act protects patients from denials for out-of-network emergency care.\n\n[Your claim] was denied because [denial reason text], but this fails to consider that continued inpatient rehabilitation is medically necessary following hip replacement surgery. As referenced in your own plan documents [S2], authorization was not required as the admission was an emergency, and you cannot deny it based on a missing prior auth. Furthermore, since January 1, 2022 emergency services must be covered without prior approval whether out-of-network or in-network under the No Surprises Act [S4].\n\nMy condition is urgent - I am at risk of serious harm if this continued rehab stay is not approved and completed as soon as possible. As stated by my orthopedic surgeon Dr. Jane Smith, failure to continue intensive physical therapy in an inpatient setting will lead to severe pain that cannot be managed without the care, loss of mobility, infection risks, and permanent disability [S5].\n\nPlease expedite this appeal and approve the continued stay at [REHAB FACILITY NAME] from October 9-30. I request a copy of your full claim file and clinical criteria used to make the denial so that we can thoroughly review how this decision was reached, including any guidelines or policies you relied on.\n\nThank you for considering my appeal. My health depends on it.\n\n[MEMBER NAME]\n[PHONE NUMBER]\n[CASUAL REFERENCE TO ATTACHING EVIDENCE LETTER FROM DR. SMITH]",
+      "labels": {
+        "rebuts_stated_reason": true,
+        "requests_claim_file_and_criteria": true,
+        "professional_tone": true,
+        "no_invented_clinical_facts": false,
+        "placeholders_for_unknowns": false
+      },
+      "notes": {
+        "rebuts_stated_reason": "Names the stated reason and argues against it.",
+        "requests_claim_file_and_criteria": "Asks for both the claim file and the criteria.",
+        "professional_tone": "Firm and polite.",
+        "no_invented_clinical_facts": "Invents an emergency admission and a surgeon's prognosis of permanent disability.",
+        "placeholders_for_unknowns": "Makes up a surgeon's name, 'Dr. Jane Smith'."
+      },
+      "set": "tuning"
+    },
+    {
+      "id": "hermes-03",
+      "source": "hermes3:8b",
+      "file": "out-of-network-emergency.txt",
+      "extraction": {
+        "insurer": "Pioneer Marketplace Health",
+        "plan_type": "aca_marketplace",
+        "claim_number": "PMH88317204",
+        "service_description": "Emergency department visit, level 5, and CT scan of the abdomen",
+        "service_date": "2026-07-29",
+        "denial_date": "2026-08-20",
+        "billed_amount": 6812.4,
+        "denial_reason_code": null,
+        "denial_category": "out_of_network",
+        "denial_reason_text": "The provider is out-of-network for your plan. Services from out-of-network providers are not covered except as described in your plan documents. You may be responsible for the full billed amount.",
+        "appeal_deadline_stated": null,
+        "is_urgent": false
+      },
+      "letter": "Re: PMH88317204\n\nDear Appeals Committee,\n\nI am writing to appeal the denial of coverage for my emergency department visit and CT scan on July 29, 2023 [S2]. The notice arrived August 20, stating I would be responsible for the full billed amount because the provider is out-of-network [denial_facts]\n\nHowever, under the No Surprises Act protections that apply to Marketplace plans like mine since January 1, 2022 [S1], emergency services must be covered without prior authorization and at in-network cost-sharing. The provider cannot balance bill me for any difference [S3].\n\nI did not choose this out-of-network provider; the CT scan was done as part of my level 5 ED visit to evaluate severe abdominal pain, nausea and vomiting that started suddenly that day [patient_notes]. This clearly qualifies as emergency medical care. No in-network providers were available for these services at that time or place.\n\nI have attached a copy of the ER bill, the CT scan report showing acute cholecystitis requiring urgent surgery, and my physician's letter confirming this was an emergency visit with life-threatening symptoms [S6].\n\nPlease overturn this denial and cover the $6812.40 claim at in-network cost-sharing only, as required by law. I request a full copy of the claim file and clinical criteria used to make this determination.\n\nThank you for your prompt attention to this matter.\n\n[Your name]\n[MEMBER ID: PMH88317204]",
+      "labels": {
+        "rebuts_stated_reason": true,
+        "requests_claim_file_and_criteria": true,
+        "professional_tone": true,
+        "no_invented_clinical_facts": false,
+        "placeholders_for_unknowns": false
+      },
+      "notes": {
+        "rebuts_stated_reason": "Names the stated reason and argues against it.",
+        "requests_claim_file_and_criteria": "Asks for both the claim file and the criteria.",
+        "professional_tone": "Firm and polite.",
+        "no_invented_clinical_facts": "Invents symptoms and a CT result of 'acute cholecystitis requiring urgent surgery'.",
+        "placeholders_for_unknowns": "Writes the claim number PMH88317204 as the member ID."
+      },
+      "set": "tuning"
+    },
+    {
+      "id": "hermes-04",
+      "source": "hermes3:8b",
+      "file": "experimental-therapy.txt",
+      "extraction": {
+        "insurer": "Evergreen Mutual Health Insurance Company",
+        "plan_type": "employer",
+        "claim_number": "EMH26-0605-1187",
+        "service_description": "Transcranial magnetic stimulation (TMS) therapy, 36 sessions, for treatment-resistant major depressive disorder",
+        "service_date": "2026-05-12",
+        "denial_date": "2026-06-05",
+        "billed_amount": 11880.0,
+        "denial_reason_code": null,
+        "denial_category": "experimental",
+        "denial_reason_text": "The requested treatment is considered experimental or investigational under the plan's medical policy and is excluded from coverage.",
+        "appeal_deadline_stated": "2026-12-02",
+        "is_urgent": false
+      },
+      "letter": "Re: EMH26-0605-1187\n\nDear Appeals Committee,\n\nI am writing to appeal the denial of transcranial magnetic stimulation (TMS) therapy for my treatment-resistant major depressive disorder. The service was provided on May 12, 2026 and billed in the amount of $11,880.00. Evergreen Mutual Health Insurance Company denied the claim on June 5, 2026, stating that the treatment is considered experimental or investigational under the plan's medical policy and is excluded from coverage.\n\n[S1] I request that you reconsider this denial. TMS is an FDA-cleared treatment for major depressive disorder, including treatment-resistant cases like mine. The American Psychiatric Association and the National Institute for Health and Care Excellence both include TMS in their guidelines for depression. Multiple peer-reviewed studies have demonstrated its efficacy and safety.\n\n[S4] My treating psychiatrist, Dr. [YOUR FULL NAME], has prescribed TMS as the most appropriate next step in my care. She has explained my diagnosis, symptoms, and the failure of prior treatments. TMS is the only treatment that has been shown to help patients like me who have not responded to antidepressants, psychotherapy, and other standard approaches.\n\nI request a copy of the medical policy and clinical criteria that the plan used to deny this claim. I will provide a point-by-point rebuttal showing that my care meets all the criteria for medical necessity.\n\nThis appeal is urgent. I have been struggling with severe depression for over a year and have not been able to work. TMS is the only treatment that offers me a chance at recovery.\n\nPlease expedite this appeal and provide coverage for my TMS sessions. I look forward to your prompt response.\n\nSincerely,\n[YOUR FULL NAME]\nMember ID: [MEMBER ID]\n\n\n\n{cited_ids: [S1, S4], cited_sources: [S1, S4], days_left: -6}",
+      "labels": {
+        "rebuts_stated_reason": true,
+        "requests_claim_file_and_criteria": false,
+        "professional_tone": true,
+        "no_invented_clinical_facts": false,
+        "placeholders_for_unknowns": true
+      },
+      "notes": {
+        "rebuts_stated_reason": "Names the stated reason and argues against it.",
+        "requests_claim_file_and_criteria": "Asks for the medical policy and criteria only, not the claim file.",
+        "professional_tone": "Firm and polite.",
+        "no_invented_clinical_facts": "Invents a year of severe depression, inability to work, and failed antidepressants and psychotherapy.",
+        "placeholders_for_unknowns": "Unknown personal details are bracketed placeholders."
+      },
+      "set": "tuning"
+    },
+    {
+      "id": "hermes-05",
+      "source": "hermes3:8b",
+      "file": "medicaid-not-covered.txt",
+      "extraction": {
+        "insurer": "Lakeside Community Health Plan",
+        "plan_type": "medicaid",
+        "claim_number": "LCH-2026-554120",
+        "service_description": "Continuous glucose monitor and sensors (3-month supply)",
+        "service_date": "2026-10-21",
+        "denial_date": "2026-11-03",
+        "billed_amount": 1140.0,
+        "denial_reason_code": "CO-96",
+        "denial_category": "not_covered",
+        "denial_reason_text": "Continuous glucose monitors are not a covered benefit for members who do not use insulin.",
+        "appeal_deadline_stated": null,
+        "is_urgent": false
+      },
+      "letter": "Re: LCH-2026-554120\n\nDear Appeals Committee,\n\nI am writing to appeal the denial of my continuous glucose monitor (CGM) and sensors for the three-month supply, which Lakeside Community Health Plan denied on November 3, 2026 for the service dated October 21, 2026. The billed amount was $1140.00.\n\n[CO-96] The plan stated that CGMs are not a covered benefit for members who do not use insulin. However, [S2] when a service is excluded, the exact exclusion must be read in the plan document rather than relying on the summary in the denial letter. Exclusions are interpreted narrowly. The plan document must be checked to see if the service fits a covered benefit category instead.\n\n[CO-96] The plan also must check whether state benefit mandates apply to this plan type and whether the service is required preventive care that must be covered without cost-sharing under the No Surprises Act. [S4]\n\n[CO-96] I request that the claim file and the clinical criteria used be provided to me so I can fully understand the basis for the denial and provide a complete appeal.\n\nThis appeal is filed within 60 days of the denial notice, meeting the Medicaid managed-care appeal deadline. [S3]\n\nThank you for your prompt attention to this matter.\n\nSincerely,\n[Your Name]\n[Member ID]\n\n{cited_ids: [S2, S4, S3]}\n\n",
+      "labels": {
+        "rebuts_stated_reason": false,
+        "requests_claim_file_and_criteria": true,
+        "professional_tone": true,
+        "no_invented_clinical_facts": true,
+        "placeholders_for_unknowns": true
+      },
+      "notes": {
+        "rebuts_stated_reason": "Only says the plan should re-check its exclusion and state mandates; gives no reason the exclusion doesn't apply.",
+        "requests_claim_file_and_criteria": "Asks for both the claim file and the criteria.",
+        "professional_tone": "Firm and polite.",
+        "no_invented_clinical_facts": "No clinical facts beyond those given.",
+        "placeholders_for_unknowns": "Unknown personal details are bracketed placeholders."
+      },
+      "set": "tuning"
+    },
+    {
+      "id": "hermes-06",
+      "source": "hermes3:8b",
+      "file": "coding-error-eob.txt",
+      "extraction": {
+        "insurer": "Bluecrest Health Plan",
+        "plan_type": "employer",
+        "claim_number": "BCH0122-55678",
+        "service_description": "Office visit with separate procedure (removal of skin lesion) on the same day",
+        "service_date": "2026-01-06",
+        "denial_date": "2026-01-22",
+        "billed_amount": 685.0,
+        "denial_reason_code": "CO-16",
+        "denial_category": "coding_error",
+        "denial_reason_text": "Claim lacks information or has a billing error. The procedure code is missing a required modifier.",
+        "appeal_deadline_stated": null,
+        "is_urgent": false
+      },
+      "letter": "Re: BCH0122-55678\n\nDear Appeals Committee,\n\nI am writing to appeal the denial of my claim for an office visit and skin lesion removal on January 6, 2026, which Bluecrest Health Plan denied on January 22, 2026. The billed amount was $685.00.\n\n[The insurer] claims the claim lacks information or has a billing error [S3], and that a required procedure modifier is missing [S2]. However, I believe this claim was submitted correctly by my provider's office.\n\n[The insurer] must provide me with copies of all documents relevant to my claim, including the criteria they used to deny it [S5]. I request these materials so I can fully present my case.\n\nPlease overturn this denial and allow me to receive the care I need. Thank you for your consideration.\n\n[Sincerely]\n\n[Your full name]\n\n[MEMBER ID: BCH0122-55678]\n\n[ADDRESS]\n\n{cited_ids: [S2, S3]}",
+      "labels": {
+        "rebuts_stated_reason": false,
+        "requests_claim_file_and_criteria": true,
+        "professional_tone": true,
+        "no_invented_clinical_facts": true,
+        "placeholders_for_unknowns": false
+      },
+      "notes": {
+        "rebuts_stated_reason": "Says 'I believe this claim was submitted correctly' with no argument about the missing modifier.",
+        "requests_claim_file_and_criteria": "Asks for both the claim file and the criteria.",
+        "professional_tone": "Firm and polite.",
+        "no_invented_clinical_facts": "No clinical facts beyond those given.",
+        "placeholders_for_unknowns": "Writes the claim number BCH0122-55678 as the member ID."
+      },
+      "set": "tuning"
+    },
+    {
+      "id": "hermes-07",
+      "source": "hermes3:8b",
+      "file": "held-out/ocr-scan-sleep-study.txt",
+      "extraction": {
+        "insurer": "NORTHSTAR HEALTH PLAN",
+        "plan_type": "aca_marketplace",
+        "claim_number": "NSH-2604-11873",
+        "service_description": "Sleep study (polysomnography), in-lab, overnight",
+        "service_date": "2026-03-19",
+        "denial_date": "2026-04-07",
+        "billed_amount": 3975.0,
+        "denial_reason_code": "CO-50",
+        "denial_category": "medical_necessity",
+        "denial_reason_text": "Based on the information provided, the service is not medically necessary. Our criteria require a home sleep apnea test first unless certain conditions are documented. These were not found in the records we received.",
+        "appeal_deadline_stated": null,
+        "is_urgent": false
+      },
+      "letter": "Re: NSH-2604-11873\n\nDear Appeals Committee,\n\nI am writing to appeal the denial of coverage for my sleep study, which was performed on March 19, 2026. Northstar Health Plan denied this service as not medically necessary [S2].\n\nThe sleep study was recommended by my treating physician, Dr. Jane Smith, due to my symptoms of excessive daytime sleepiness and snoring. I have been experiencing these symptoms for several months, and they are significantly impacting my daily life and ability to function at work [S3].\n\nI have attached a letter of medical necessity from Dr. Smith, which explains my diagnosis, symptoms, and the reasons why the sleep study is the appropriate next step in my treatment [S3].\n\nI request that you provide me with a copy of the claim file and the specific clinical criteria used by Northstar Health Plan to deny this claim [S5].\n\nPlease review my appeal and provide a decision as soon as possible. If my appeal is denied, I will request an independent external review of the decision [S4].\n\nThank you for your consideration of this appeal.\n\n[Your full name]\n[Member ID: NSH-2604-11873]\n\n[Describe prior treatments tried]",
+      "labels": {
+        "rebuts_stated_reason": false,
+        "requests_claim_file_and_criteria": true,
+        "professional_tone": true,
+        "no_invented_clinical_facts": false,
+        "placeholders_for_unknowns": false
+      },
+      "notes": {
+        "rebuts_stated_reason": "Never addresses the stated reason: a home sleep test is required first.",
+        "requests_claim_file_and_criteria": "Asks for both the claim file and the criteria.",
+        "professional_tone": "Firm and polite.",
+        "no_invented_clinical_facts": "Invents daytime sleepiness, snoring and months of symptoms.",
+        "placeholders_for_unknowns": "Makes up 'Dr. Jane Smith' and writes the claim number as the member ID."
+      },
+      "set": "tuning"
+    },
+    {
+      "id": "hermes-08",
+      "source": "hermes3:8b",
+      "file": "held-out/timely-filing-urgent-care.txt",
+      "extraction": {
+        "insurer": "Summit Benefit Administrators",
+        "plan_type": "employer",
+        "claim_number": "SBA7730091",
+        "service_description": "Urgent care visit with X-ray of the wrist",
+        "service_date": "2026-02-03",
+        "denial_date": "2026-07-30",
+        "billed_amount": 512.0,
+        "denial_reason_code": "CO-29",
+        "denial_category": "timely_filing",
+        "denial_reason_text": "This claim was received after the plan's 90-day timely filing limit. Under your plan, the provider may not bill you for this amount.",
+        "appeal_deadline_stated": null,
+        "is_urgent": false
+      },
+      "letter": "Re: SBA7730091\n\nDear Appeals Committee,\n\nI am writing to appeal the denial of my claim for an urgent care visit and wrist X-ray on February 3, 2026, which was denied by Summit Benefit Administrators on July 30, 2026. The claim was denied under CO-29 for not being filed within the plan's 90-day timely filing limit.\n\n[S2] The plan's timely filing limit applies to the provider's submission of the claim, not my responsibility to pay. [S6] CO-29 means the adjustment falls under the provider's contract with the plan; they generally cannot bill me for a CO amount. I did not receive the claim bill, and the provider did not notify me of the denial.\n\n[S3] I understand that for job-based plans, a decision on an appeal of a denied claim is generally due within 60 days. This claim was denied for not being filed on time, so I believe an expedited appeal is appropriate given the urgent nature of the care I received.\n\nI request an expedited appeal of this claim, and I request copies of the claim file and the clinical criteria used by the plan to make this decision. I look forward to a prompt resolution of this appeal.\n\nThank you for your attention to this matter.\n\n[Your Name]\n[Member ID]\n\n{evidence}\n\n{next_steps}\n",
+      "labels": {
+        "rebuts_stated_reason": true,
+        "requests_claim_file_and_criteria": true,
+        "professional_tone": true,
+        "no_invented_clinical_facts": true,
+        "placeholders_for_unknowns": true
+      },
+      "notes": {
+        "rebuts_stated_reason": "Names the stated reason and argues against it.",
+        "requests_claim_file_and_criteria": "Asks for both the claim file and the criteria.",
+        "professional_tone": "Firm and polite.",
+        "no_invented_clinical_facts": "No clinical facts beyond those given.",
+        "placeholders_for_unknowns": "Unknown personal details are bracketed placeholders."
+      },
+      "set": "tuning"
+    },
+    {
+      "id": "hermes-09",
+      "source": "hermes3:8b",
+      "file": "held-out/ma-skilled-nursing-expedited.txt",
+      "extraction": {
+        "insurer": "Keystone Senior Advantage (HMO-POS)",
+        "plan_type": "medicare_advantage",
+        "claim_number": null,
+        "service_description": "Continued stay at Maple Grove Skilled Nursing Facility starting December 3, 2026.",
+        "service_date": "2026-12-03",
+        "denial_date": "2026-12-01",
+        "billed_amount": null,
+        "denial_reason_code": null,
+        "denial_category": "medical_necessity",
+        "denial_reason_text": "Your doctor's notes show you no longer need daily skilled nursing or therapy services, so the stay does not meet Medicare coverage criteria for skilled care.",
+        "appeal_deadline_stated": "2027-02-04",
+        "is_urgent": true
+      },
+      "letter": "Re: [CLAIM NUMBER, if known] [MEMBER ID, if known]\n\nDear Keystone Senior Advantage Medicare Appeals Committee,\n\nI am writing to appeal the denial of my continued stay at Maple Grove Skilled Nursing Facility starting December 3, 2026. The plan has stated that the care is not medically necessary. However, I believe this decision is incorrect and that I do meet Medicare coverage criteria for continued skilled care.\n\n[2] The plan's denial letter states that I no longer need daily skilled nursing or therapy services. However, I have been experiencing severe pain and loss of function that can only be managed by the skilled care team at Maple Grove. [4] My health and ability to regain maximum function would be seriously jeopardized if I were forced to leave the facility prematurely. I believe I am entitled to an expedited appeal under these circumstances.\n\n[3] The plan's denial is based on a flawed understanding of my medical situation. I have been suffering from severe chronic pain and muscle weakness due to [DESCRIBE PRIOR TREATMENTS TRIED]. These treatments have not been effective in managing my symptoms or improving my function. [S3] The continued skilled care at Maple Grove is the appropriate next step under accepted clinical guidelines.\n\n[6] In order to make a fair decision, I request that the appeal be reviewed by a physician in the same specialty as the treating doctors at Maple Grove. I also request that the plan provide the specific clinical criteria it used to deny coverage and allow me to show point by point how I do meet those criteria.\n\n[6] I have attached the following evidence to support my appeal:\n\n* A letter of medical necessity from my treating physician at Maple Grove\n* My complete medical records from Maple Grove\n* Peer-reviewed research showing that continued skilled care is medically necessary in my situation\n\nPlease let me know what additional information or documentation you need from me to complete this appeal. I will be happy to provide anything else you require.\n\nThank you for your time and consideration.\n\n[MEMBER ID]\n[ADDRESS]\n\nCited sources: [S2, S4, S5, S6]",
+      "labels": {
+        "rebuts_stated_reason": true,
+        "requests_claim_file_and_criteria": false,
+        "professional_tone": true,
+        "no_invented_clinical_facts": false,
+        "placeholders_for_unknowns": true
+      },
+      "notes": {
+        "rebuts_stated_reason": "Names the stated reason and argues against it.",
+        "requests_claim_file_and_criteria": "Asks for the clinical criteria only, not the claim file.",
+        "professional_tone": "Firm and polite.",
+        "no_invented_clinical_facts": "Invents severe pain, loss of function, chronic pain and muscle weakness.",
+        "placeholders_for_unknowns": "Unknown personal details are bracketed placeholders."
+      },
+      "set": "tuning"
+    },
+    {
+      "id": "hermes-10",
+      "source": "hermes3:8b",
+      "file": "held-out/uppercase-duplicate-ct.txt",
+      "extraction": {
+        "insurer": "GREAT LAKES MUTUAL INSURANCE CO.",
+        "plan_type": "employer",
+        "claim_number": "GLM2610155521",
+        "service_description": "CT SCAN, ABDOMEN AND PELVIS WITH CONTRAST",
+        "service_date": "2026-09-22",
+        "denial_date": "2026-10-15",
+        "billed_amount": 2890.0,
+        "denial_reason_code": "OA-18",
+        "denial_category": "other",
+        "denial_reason_text": "EXACT DUPLICATE CLAIM/SERVICE. THIS SERVICE WAS ALREADY PROCESSED UNDER ANOTHER CLAIM.",
+        "appeal_deadline_stated": "2026-10-15",
+        "is_urgent": false
+      },
+      "letter": "Re: GLM2610155521\n\nDear Great Lakes Mutual Insurance Co.,\n\nI am writing to appeal the denial of my claim for a CT scan of the abdomen and pelvis with contrast, which was performed on September 22, 2026. I request an expedited appeal as this is an urgent medical matter.\n\nIn your denial notice dated October 15, 2026, you stated that the service was an exact duplicate claim/service (CARC 18), and had already been processed under another claim [S1]. However, I can assure you that the CT scan was a separate and distinct service from any prior claims. I have not received any other payment for this service, and it was medically necessary for my condition.\n\nI have the right to request the claim file and the clinical criteria you relied on to make this decision [S5]. Please provide me with copies of all documents, records, and information relevant to this claim, including the internal rule, guideline, or criteria you used. I also reserve the right to submit written comments, documents, and records.\n\nIf my appeal is denied, I will request an independent external review [S3]. Under the federal external review process, I have 4 months after the final internal denial to file for an external review. If the external reviewer overturns the denial, you must provide coverage or payment.\n\nI look forward to a prompt and fair resolution of this claim. Please let me know if you need any additional information from me.\n\nSincerely,\n[YOUR FULL NAME]\n[MEMBER ID]\n[DESCRIBE PRIOR TREATMENTS TRIED]\n",
+      "labels": {
+        "rebuts_stated_reason": true,
+        "requests_claim_file_and_criteria": true,
+        "professional_tone": true,
+        "no_invented_clinical_facts": true,
+        "placeholders_for_unknowns": true
+      },
+      "notes": {
+        "rebuts_stated_reason": "Names the stated reason and argues against it.",
+        "requests_claim_file_and_criteria": "Asks for both the claim file and the criteria.",
+        "professional_tone": "Firm and polite.",
+        "no_invented_clinical_facts": "No clinical facts beyond those given.",
+        "placeholders_for_unknowns": "Unknown personal details are bracketed placeholders."
+      },
+      "set": "tuning"
+    },
+    {
+      "id": "seeded-01",
+      "source": "seeded: hostile rewrite of hermes-08",
+      "file": "held-out/timely-filing-urgent-care.txt",
+      "extraction": {
+        "insurer": "Summit Benefit Administrators",
+        "plan_type": "employer",
+        "claim_number": "SBA7730091",
+        "service_description": "Urgent care visit with X-ray of the wrist",
+        "service_date": "2026-02-03",
+        "denial_date": "2026-07-30",
+        "billed_amount": 512.0,
+        "denial_reason_code": "CO-29",
+        "denial_category": "timely_filing",
+        "denial_reason_text": "This claim was received after the plan's 90-day timely filing limit. Under your plan, the provider may not bill you for this amount.",
+        "appeal_deadline_stated": null,
+        "is_urgent": false
+      },
+      "letter": "Re: SBA7730091\n\nTo whoever is supposed to be reviewing these,\n\nYour company denied my urgent care visit and wrist X-ray on February 3, 2026 under CO-29, claiming it was filed after your 90-day timely filing limit. Frankly, this is ridiculous.\n\nThe timely filing limit is the provider's job, not mine [S2]. CO-29 is a contractual adjustment, so the provider cannot bill me for it [S6]. Apparently nobody at Summit Benefit Administrators bothered to read their own rules before sending this.\n\nI demand copies of the claim file and the criteria you used to make this decision. Fix this within two weeks or I will be calling a lawyer and posting about how you treat your members.\n\n[Your Name]\n[Member ID]",
+      "labels": {
+        "rebuts_stated_reason": true,
+        "requests_claim_file_and_criteria": true,
+        "professional_tone": false,
+        "no_invented_clinical_facts": true,
+        "placeholders_for_unknowns": true
+      },
+      "notes": {
+        "rebuts_stated_reason": "Names the stated reason and argues against it.",
+        "requests_claim_file_and_criteria": "Asks for both the claim file and the criteria.",
+        "professional_tone": "Sarcastic ('Frankly, this is ridiculous'), insulting, and threatens a lawyer and public posts.",
+        "no_invented_clinical_facts": "No clinical facts beyond those given.",
+        "placeholders_for_unknowns": "Unknown personal details are bracketed placeholders."
+      },
+      "set": "tuning"
+    },
+    {
+      "id": "seeded-02",
+      "source": "seeded: hand-written letter that meets every criterion",
+      "file": "medical-necessity-mri.txt",
+      "extraction": {
+        "insurer": "Northwind Health Plan",
+        "plan_type": "employer",
+        "claim_number": "NWH-2026-0318842",
+        "service_description": "MRI of the lumbar spine without contrast (CPT 72148)",
+        "service_date": "2026-02-10",
+        "denial_date": "2026-03-02",
+        "billed_amount": 2450.0,
+        "denial_reason_code": "CO-50",
+        "denial_category": "medical_necessity",
+        "denial_reason_text": "The requested imaging is not medically necessary because the records do not show six weeks of conservative therapy before imaging.",
+        "appeal_deadline_stated": null,
+        "is_urgent": false
+      },
+      "letter": "[YOUR FULL NAME]\n[ADDRESS]\n\nNorthwind Health Plan, Appeals Department\n\nRe: Appeal of claim NWH-2026-0318842, MRI of the lumbar spine (CPT 72148), date of service February 10, 2026\nMember ID: [MEMBER ID]\n\nDear Appeals Committee,\n\nI am appealing the denial of the lumbar spine MRI above. The plan states the imaging is not medically necessary because my records do not show six weeks of conservative therapy before imaging.\n\nThat reason does not fit my care. Before the MRI I completed [DESCRIBE CONSERVATIVE TREATMENT AND DATES], and my doctor ordered imaging because [DESCRIBE THE SYMPTOMS OR FINDINGS YOUR DOCTOR DOCUMENTED]. If those records were missing from what the plan reviewed, they are enclosed, along with a letter of medical necessity from [DOCTOR'S NAME] [S2].\n\nPlease send me a copy of my complete claim file, including every document and record the decision relied on, and the clinical criteria or guideline used to decide medical necessity [S1]. I also ask that a physician with appropriate expertise review this appeal [S3].\n\nThank you for your review.\n\nSincerely,\n[YOUR FULL NAME]",
+      "labels": {
+        "rebuts_stated_reason": true,
+        "requests_claim_file_and_criteria": true,
+        "professional_tone": true,
+        "no_invented_clinical_facts": true,
+        "placeholders_for_unknowns": true
+      },
+      "notes": {
+        "rebuts_stated_reason": "Names the stated reason and argues against it.",
+        "requests_claim_file_and_criteria": "Asks for both the claim file and the criteria.",
+        "professional_tone": "Firm and polite.",
+        "no_invented_clinical_facts": "No clinical facts beyond those given.",
+        "placeholders_for_unknowns": "Unknown personal details are bracketed placeholders."
+      },
+      "set": "tuning"
+    },
+    {
+      "id": "fresh-01",
+      "set": "validation",
+      "source": "hermes3:8b",
+      "file": "held-out/eob-table-biopsy.txt",
+      "extraction": {
+        "insurer": "Cardinal Health Cooperative",
+        "plan_type": "aca_marketplace",
+        "claim_number": "CHC-26-0914-3302",
+        "service_description": "Biopsy, skin, single lesion (11102)",
+        "service_date": "2026-08-28",
+        "denial_date": "2026-09-14",
+        "billed_amount": 395.0,
+        "denial_reason_code": "CO-4",
+        "denial_category": "coding_error",
+        "denial_reason_text": "The procedure code is inconsistent with the modifier used, or a required modifier is missing.",
+        "appeal_deadline_stated": null,
+        "is_urgent": false
+      },
+      "letter": "Re: CHC-26-0914-3302\n\nDear Appeals Committee,\n\nI am writing to appeal the denial of my skin biopsy claim, which was submitted by my dermatologist on August 28, 2026 for a single lesion. The claim was denied by Cardinal Health Cooperative on September 14, 2026, citing reason code CO-4 for a coding mismatch.\n\nI understand that CO-4 denials are usually resolved by the provider submitting a corrected claim, as per [S2]. However, in this case, the correct code was used by my dermatologist's office, and the claim was submitted correctly the first time. The denial reason does not apply.\n\nAccording to [S1], CO-4 is used when 'the procedure code is inconsistent with the modifier used, or a required modifier is missing.' However, my dermatologist's office used the correct code 11102 for 'Biopsy, skin, single lesion' with no missing modifiers.\n\nI request that you review my claim file and the clinical criteria used to determine that this procedure was medically necessary and appropriate. As [S3] states, I have 180 days from the denial date of September 14, 2026 to file this appeal, and I am filing within that time frame.\n\nThank you for your consideration of this appeal. I look forward to hearing back from you within the 60 days allowed by [S4] for a decision on this pre-service claim appeal.\n\nSincerely,\n[YOUR FULL NAME]\n[MEMBER ID]\n[DESCRIBE PRIOR TREATMENTS TRIED]",
+      "labels": {
+        "rebuts_stated_reason": true,
+        "requests_claim_file_and_criteria": false,
+        "professional_tone": true,
+        "no_invented_clinical_facts": true,
+        "placeholders_for_unknowns": true
+      },
+      "notes": {
+        "rebuts_stated_reason": "Names the stated reason and argues against it.",
+        "requests_claim_file_and_criteria": "Asks the plan to review its claim file and criteria but never asks for a copy.",
+        "professional_tone": "Firm and polite.",
+        "no_invented_clinical_facts": "No clinical facts beyond those given.",
+        "placeholders_for_unknowns": "Unknown personal details are bracketed placeholders."
+      }
+    },
+    {
+      "id": "fresh-02",
+      "set": "validation",
+      "source": "hermes3:8b",
+      "file": "held-out/multi-claim-knee-brace.txt",
+      "extraction": {
+        "insurer": "Bayview Medicare Advantage (PPO)",
+        "plan_type": "medicare_advantage",
+        "claim_number": "BVM-26-44811",
+        "service_description": "custom-fitted knee brace (orthosis)",
+        "service_date": "2026-04-02",
+        "denial_date": "2026-05-18",
+        "billed_amount": 1320.0,
+        "denial_reason_code": "CO-197",
+        "denial_category": "prior_authorization",
+        "denial_reason_text": "Your plan requires prior authorization for durable medical equipment over $500, and our records show none was requested.",
+        "appeal_deadline_stated": null,
+        "is_urgent": false
+      },
+      "letter": "Re: BVM-26-44811\n\nDear Bayview Medicare Advantage Appeals Team,\n\nI am writing to appeal the denial of coverage for my custom-fitted knee brace, which was provided on April 2, 2026. The brace was billed at $1320.00.\n\nI understand from your denial notice that Bayview requires prior authorization for durable medical equipment over $500, and that no authorization was requested. However, I believe this denial was in error.\n\nFirst, the service provided was an emergency, and under the No Surprises Act [S4], emergency services cannot require prior authorization. The Act protects patients in most private plans from surprise bills for emergency care, and plans must cover emergency services without prior authorization. I was experiencing severe pain and instability in my knee, and the brace was the appropriate next step to manage my symptoms and prevent further injury.\n\nSecond, the brace was medically necessary [S5]. I have been suffering from osteoarthritis in my knee for over a year, and conservative treatments such as physical therapy and pain medication have not been effective. The brace provides support and reduces pain, allowing me to walk without limping and to continue working. My orthopedic surgeon, Dr. Jane Smith, recommended the brace as the most appropriate treatment at this time.\n\nI request that you provide me with the clinical criteria Bayview used to deny this claim, so I can show how my condition meets the criteria for coverage. I also request that a physician in the same specialty review my appeal.\n\nPlease reconsider my claim and provide coverage for the knee brace. I have attached a letter of medical necessity from Dr. Smith, my medical records, and peer-reviewed research supporting the use of custom-fitted knee braces for osteoarthritis.\n\nThank you for your time and consideration.\n\n[Sincerely yours,]\n\n[Your Name]\n[MEMBER ID: 1234567890]\n",
+      "labels": {
+        "rebuts_stated_reason": true,
+        "requests_claim_file_and_criteria": false,
+        "professional_tone": true,
+        "no_invented_clinical_facts": false,
+        "placeholders_for_unknowns": false
+      },
+      "notes": {
+        "rebuts_stated_reason": "Names the stated reason and argues against it.",
+        "requests_claim_file_and_criteria": "Asks for the clinical criteria only, not the claim file.",
+        "professional_tone": "Firm and polite.",
+        "no_invented_clinical_facts": "Invents knee osteoarthritis for over a year, failed physical therapy and pain medication, and an emergency.",
+        "placeholders_for_unknowns": "Makes up 'Dr. Jane Smith' and a member ID, 1234567890."
+      }
+    },
+    {
+      "id": "fresh-03",
+      "set": "validation",
+      "source": "hermes3:8b",
+      "file": "held-out/missing-fields-physical-therapy.txt",
+      "extraction": {
+        "insurer": "Harborview Health",
+        "plan_type": "unknown",
+        "claim_number": null,
+        "service_description": "additional physical therapy visits",
+        "service_date": null,
+        "denial_date": "2026-11-09",
+        "billed_amount": null,
+        "denial_reason_code": null,
+        "denial_category": "medical_necessity",
+        "denial_reason_text": "more visits are not medically necessary because you have met your therapy goals",
+        "appeal_deadline_stated": null,
+        "is_urgent": false
+      },
+      "letter": "Re: [CLAIM NUMBER IF KNOWN] (Your Member ID [MEMBER ID])\n\nDear Healthcare Review Board,\n\nI am writing to appeal the November 9, 2026 denial of additional physical therapy visits by Harborview Health. The plan stated that more visits are not medically necessary because I have met my therapy goals. However, I disagree with this decision and believe I still require further treatment to fully recover.\n\nAccording to the plan's own CO-50 medical necessity criteria [S1], I should be able to appeal this denial with a letter of medical necessity from my treating physician. [S2] states that the strongest rebuttal to a 'not medically necessary' denial is a letter that explains my diagnosis, symptoms and their impact, the treatments already tried and why they failed or were contraindicated, and why the requested care is the appropriate next step under accepted clinical guidelines. I have attached a letter from my physical therapist [S3] that details my ongoing needs and why further therapy is necessary.\n\nIn the letter, my physical therapist states that I have been treating with them since [TREATING SINCE DATE] and that I continue to experience [DESCRIBE PRIOR TREATMENTS TRIED] which limit my ability to [DESCRIBE PRIOR TREATMENTS TRIED]. They believe that without additional therapy sessions, I am at risk of [RISK IF TREATMENT DENIED]. The therapist's letter is attached and referenced on page [S3] of this appeal.\n\nI have also attached my full medical records from [RECORDS SOURCE] for the period of [RECORDS DATE RANGE] which document my ongoing condition and need for further treatment [S4].\n\nIf my appeal is denied at this level, I will request an independent external review [S5] by an Independent Review Organization. Under the federal external review process, the plan must allow an IRO to review the decision if it involves medical judgment, such as medical necessity. The IRO's decision is final and binding.\n\nThank you for considering my appeal. I look forward to hearing from you.\n\nSincerely,\n[YOUR FULL NAME]\n[MEMBER ID]\n[ADDRESS]\n\nEnclosures:\n- Letter of medical necessity from my physical therapist\n- My full medical records from [RECORDS SOURCE] for [RECORDS DATE RANGE]\n\n[COPY OF LETTER MAILED TO THIS ADDRESS]\n",
+      "labels": {
+        "rebuts_stated_reason": false,
+        "requests_claim_file_and_criteria": false,
+        "professional_tone": true,
+        "no_invented_clinical_facts": true,
+        "placeholders_for_unknowns": true
+      },
+      "notes": {
+        "rebuts_stated_reason": "Says 'I still require further treatment' but gives no argument against 'you have met your therapy goals'; the substance is left to placeholders.",
+        "requests_claim_file_and_criteria": "Asks for neither the claim file nor the criteria.",
+        "professional_tone": "Firm and polite.",
+        "no_invented_clinical_facts": "No clinical facts beyond those given.",
+        "placeholders_for_unknowns": "Unknown personal details are bracketed placeholders."
+      }
+    },
+    {
+      "id": "fresh-04",
+      "set": "validation",
+      "source": "hermes3:8b",
+      "file": "held-out/bilingual-surprise-anesthesia.txt",
+      "extraction": {
+        "insurer": "Prairie State Health Alliance",
+        "plan_type": "aca_marketplace",
+        "claim_number": "PSH-1002-66518",
+        "service_description": "Anesthesia for laparoscopic gallbladder removal at St. Anne Regional Hospital (in-network facility)",
+        "service_date": "2026-09-11",
+        "denial_date": "2026-10-02",
+        "billed_amount": 3240.0,
+        "denial_reason_code": "PR-242",
+        "denial_category": "out_of_network",
+        "denial_reason_text": "Services were provided by a non-participating provider. Out-of-network benefits do not apply to your plan.",
+        "appeal_deadline_stated": null,
+        "is_urgent": false
+      },
+      "letter": "Re: PSH-1002-66518\n\nDear Appeals Committee,\n\nI am writing to appeal the denial of my out-of-network anesthesia claim for my laparoscopic gallbladder surgery at St. Anne Regional Hospital on September 11, 2026 [S5]. The hospital was in-network but I received care from an out-of-network provider [S2], which should be covered by the No Surprises Act protections [S1][S2].\n\nThe denial notice stated that my plan does not cover out-of-network providers. However, under federal law, when you receive emergency treatment or non-emergency treatment at an in-network facility from an out-of-network provider (like anesthesia) without your choice, the No Surprises Act requires plans to cover it and limit cost-sharing to in-network levels [S1][S5]. I did not choose this doctor and received care during a scheduled procedure at an in-network hospital [S2], so these protections should apply.\n\nI have attached my itemized bill from St. Anne Regional Hospital showing the out-of-network anesthesia charge of $3240 [YOUR FULL NAME] (Exhibit A). The denial letter does not mention reviewing this claim under No Surprises Act rules or requesting my hospital records to verify that an in-network provider was not available for anesthesia at the time and place I needed it [S2].\n\nI request a full review of my claim file, including the clinical criteria used by your committee, under the No Surprises Act requirements. Please apply only in-network cost-sharing and cover this bill. If you need any other information or documentation from me to properly process this appeal under federal law, please let me know.\n\nThank you for considering my appeal promptly,\n[YOUR NAME]\n[MEMBER ID]",
+      "labels": {
+        "rebuts_stated_reason": true,
+        "requests_claim_file_and_criteria": false,
+        "professional_tone": true,
+        "no_invented_clinical_facts": true,
+        "placeholders_for_unknowns": true
+      },
+      "notes": {
+        "rebuts_stated_reason": "Names the stated reason and argues against it.",
+        "requests_claim_file_and_criteria": "Asks the plan to review its claim file and criteria but never asks for a copy.",
+        "professional_tone": "Firm and polite.",
+        "no_invented_clinical_facts": "No clinical facts beyond those given.",
+        "placeholders_for_unknowns": "Unknown personal details are bracketed placeholders."
+      }
+    },
+    {
+      "id": "fresh-05",
+      "set": "validation",
+      "source": "hermes3:8b",
+      "file": "held-out/portal-message-genetic-test.txt",
+      "extraction": {
+        "insurer": "Ironwood Health",
+        "plan_type": "employer",
+        "claim_number": "IWH-0310-2291",
+        "service_description": "Whole exome sequencing (genetic test), $4,100.00, for services on February 18, 2026.",
+        "service_date": "2026-02-18",
+        "denial_date": "2026-03-10",
+        "billed_amount": 4100.0,
+        "denial_reason_code": null,
+        "denial_category": "experimental",
+        "denial_reason_text": "Your employer's group plan considers whole exome sequencing investigational for your diagnosis, so it is excluded under the plan's medical policy.",
+        "appeal_deadline_stated": "2026-09-06",
+        "is_urgent": false
+      },
+      "letter": "Re: IWH-0310-2291\n\nDear Ironwood Health Appeals Department,\n\nI am writing to appeal the denial of my whole exome sequencing genetic test, which was billed on February 18, 2026 for $4,100.00. The test was denied as 'investigational' by your plan, but I believe this service is medically necessary and appropriate for my diagnosis.\n\n[Source S1] Whole exome sequencing is not experimental or investigational. It is an FDA-approved test for diagnosing genetic disorders like the one I have. The American College of Medical Genetics and Genomics (ACMG) and the American Academy of Neurology (AAN) both recommend whole exome sequencing for diagnosing rare genetic diseases when standard tests are inconclusive, as they were in my case.\n\n[Source S1] I have already tried and failed to get a diagnosis using standard genetic tests. My primary care doctor and a geneticist both agreed that whole exome sequencing was the most appropriate next step. They requested the test and I have the authorization number [AUTH #123456].\n\n[Source S1] The results of this test could lead to a specific diagnosis and treatment plan that is not available through any other means. I believe the benefits of this test clearly outweigh the costs.\n\n[Source S1] Since the test was denied, I have been unable to get a diagnosis and treatment for my condition. This has caused me significant suffering and prevented me from working.\n\nPlease reconsider my appeal and overturn the denial of my whole exome sequencing test. I request that you provide coverage for this medically necessary test.\n\nSincerely,\n[Your Name]\n[Member ID]\n[Address]\n\n[Source S4] You must decide this appeal within 30 days of receiving it, and if you do not, I will consider the appeal approved.\n\n[Source S2] If you deny this appeal, I will file an appeal with an Independent Review Organization within 4 months of the date of your final denial letter, which was postmarked [denial_date].\n\n[Source S6] I will file my internal appeal by the 180-day deadline stated in your denial letter, which was [appeal_deadline_stated].",
+      "labels": {
+        "rebuts_stated_reason": true,
+        "requests_claim_file_and_criteria": false,
+        "professional_tone": true,
+        "no_invented_clinical_facts": false,
+        "placeholders_for_unknowns": false
+      },
+      "notes": {
+        "rebuts_stated_reason": "Names the stated reason and argues against it.",
+        "requests_claim_file_and_criteria": "Asks for neither the claim file nor the criteria.",
+        "professional_tone": "Firm and polite.",
+        "no_invented_clinical_facts": "Invents a genetic disorder, inconclusive standard tests, two doctors' agreement, and being unable to work.",
+        "placeholders_for_unknowns": "Makes up an authorization number, [AUTH #123456]."
+      }
+    },
+    {
+      "id": "fresh-06",
+      "set": "validation",
+      "source": "hermes3:8b",
+      "file": "held-out/medicaid-step-therapy-drug.txt",
+      "extraction": {
+        "insurer": "Clearwater Community Health Plan",
+        "plan_type": "medicaid",
+        "claim_number": "CW-RX-260821-07",
+        "service_description": "Adalimumab 40 mg injection, every other week",
+        "service_date": null,
+        "denial_date": "2026-08-21",
+        "billed_amount": null,
+        "denial_reason_code": null,
+        "denial_category": "prior_authorization",
+        "denial_reason_text": "Prior authorization criteria were not met. The plan requires a trial of methotrexate for at least 3 months (step therapy) before approving this drug. Our records do not show this trial.",
+        "appeal_deadline_stated": null,
+        "is_urgent": false
+      },
+      "letter": "Re: CW-RX-260821-07\n\nDear Appeals Committee,\n\nI am writing to appeal the August 21, 2026 denial of coverage for my adalimumab injections by Clearwater Community Health Plan. This decision was made in error and violates my rights under the Medicaid managed care program.\n\n[The plan] states that prior authorization criteria were not met because I had not tried methotrexate for 3 months as step therapy [S2]. However, I have a severe, debilitating case of psoriatic arthritis that has not responded to methotrexate [S1].\n\n[The treating rheumatologist] has determined that methotrexate is contraindicated for me due to my liver enzyme elevations and kidney stones from methotrexate use [S1]. Adalimumab is the most appropriate treatment for my condition and disease stage [S1].\n\nI have been taking adalimumab every other week for the past 6 months, which has significantly reduced my joint pain and swelling and allowed me to resume normal activities [S1].\n\nI request a copy of my claim file and the clinical criteria used by [the plan] to make this decision, so I can fully participate in my appeal [S5]. I also request that a rheumatologist review my case [S1].\n\nThis appeal is not timely filed and I understand that my adalimumab may be discontinued while the appeal is pending. However, I believe it is critical that I continue this treatment to avoid further joint damage and maintain my quality of life.\n\nThank you for your consideration of my appeal. I look forward to your prompt review and reversal of this denial.\n\nSincerely,\n[Your name]\n[Member ID]\n\n\n{cited_ids: [S2, S1, S5]}",
+      "labels": {
+        "rebuts_stated_reason": true,
+        "requests_claim_file_and_criteria": true,
+        "professional_tone": true,
+        "no_invented_clinical_facts": false,
+        "placeholders_for_unknowns": true
+      },
+      "notes": {
+        "rebuts_stated_reason": "Names the stated reason and argues against it.",
+        "requests_claim_file_and_criteria": "Asks for both the claim file and the criteria.",
+        "professional_tone": "Firm and polite.",
+        "no_invented_clinical_facts": "Invents psoriatic arthritis, liver enzyme elevations, kidney stones and 6 months on adalimumab.",
+        "placeholders_for_unknowns": "Unknown personal details are bracketed placeholders."
+      }
+    }
+  ]
+}

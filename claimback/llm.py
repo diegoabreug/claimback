@@ -182,6 +182,12 @@ class ClaudeClient:
             raise RuntimeError("The model returned no structured output.")
         return response.parsed_output
 
+    def structured(self, *, system: str, user: str, schema: type[T]) -> T:
+        """One prompt, one schema-validated answer. Used by the LLM judge."""
+        return self._parse(
+            system=system, content=[{"type": "text", "text": user}], schema=schema, effort="low"
+        )
+
     def extract(
         self,
         *,
