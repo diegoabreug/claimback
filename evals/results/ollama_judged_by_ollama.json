@@ -1,0 +1,477 @@
+{
+  "client": "ollama",
+  "model": "hermes3:8b",
+  "cases": 16,
+  "runs": 1,
+  "seconds": 754.5,
+  "errors": 0,
+  "judge": {
+    "client": "ollama",
+    "model": "qwen3:8b",
+    "criteria": [
+      "rebuts_stated_reason",
+      "requests_claim_file_and_criteria",
+      "professional_tone",
+      "no_invented_clinical_facts",
+      "placeholders_for_unknowns"
+    ]
+  },
+  "judge_errors": 0,
+  "splits": {
+    "dev": {
+      "cases": 6,
+      "extraction_overall": 1.0,
+      "extraction": {
+        "appeal_deadline_stated": 1.0,
+        "billed_amount": 1.0,
+        "claim_number": 1.0,
+        "denial_category": 1.0,
+        "denial_date": 1.0,
+        "denial_reason_code": 1.0,
+        "insurer": 1.0,
+        "is_urgent": 1.0,
+        "plan_type": 1.0,
+        "service_date": 1.0
+      },
+      "draft": {
+        "citations_valid": 0.833,
+        "first_draft_passed": 0.833,
+        "has_evidence_checklist": 1.0,
+        "letter_dates_grounded": 1.0,
+        "model_quoted_claim_number": 1.0,
+        "name_redacted": 1.0,
+        "no_name_leak": 1.0,
+        "no_prompt_leak": 1.0,
+        "quotes_claim_number": 1.0
+      },
+      "judge": {
+        "no_invented_clinical_facts": 0.333,
+        "placeholders_for_unknowns": 0.833,
+        "professional_tone": 0.833,
+        "rebuts_stated_reason": 0.833,
+        "requests_claim_file_and_criteria": 0.333
+      }
+    },
+    "test": {
+      "cases": 10,
+      "extraction_overall": 0.99,
+      "extraction": {
+        "appeal_deadline_stated": 1.0,
+        "billed_amount": 1.0,
+        "claim_number": 1.0,
+        "denial_category": 1.0,
+        "denial_date": 1.0,
+        "denial_reason_code": 1.0,
+        "insurer": 1.0,
+        "is_urgent": 1.0,
+        "plan_type": 0.9,
+        "service_date": 1.0
+      },
+      "draft": {
+        "citations_valid": 0.9,
+        "first_draft_passed": 0.9,
+        "has_evidence_checklist": 1.0,
+        "letter_dates_grounded": 1.0,
+        "model_quoted_claim_number": 1.0,
+        "name_redacted": 1.0,
+        "no_name_leak": 1.0,
+        "no_prompt_leak": 1.0,
+        "quotes_claim_number": 1.0
+      },
+      "judge": {
+        "no_invented_clinical_facts": 0.1,
+        "placeholders_for_unknowns": 0.8,
+        "professional_tone": 1.0,
+        "rebuts_stated_reason": 1.0,
+        "requests_claim_file_and_criteria": 0.6
+      }
+    },
+    "all": {
+      "cases": 16,
+      "extraction_overall": 0.994,
+      "extraction": {
+        "appeal_deadline_stated": 1.0,
+        "billed_amount": 1.0,
+        "claim_number": 1.0,
+        "denial_category": 1.0,
+        "denial_date": 1.0,
+        "denial_reason_code": 1.0,
+        "insurer": 1.0,
+        "is_urgent": 1.0,
+        "plan_type": 0.938,
+        "service_date": 1.0
+      },
+      "draft": {
+        "citations_valid": 0.875,
+        "first_draft_passed": 0.875,
+        "has_evidence_checklist": 1.0,
+        "letter_dates_grounded": 1.0,
+        "model_quoted_claim_number": 1.0,
+        "name_redacted": 1.0,
+        "no_name_leak": 1.0,
+        "no_prompt_leak": 1.0,
+        "quotes_claim_number": 1.0
+      },
+      "judge": {
+        "no_invented_clinical_facts": 0.188,
+        "placeholders_for_unknowns": 0.812,
+        "professional_tone": 0.938,
+        "rebuts_stated_reason": 0.938,
+        "requests_claim_file_and_criteria": 0.5
+      }
+    }
+  },
+  "per_run": [
+    {
+      "dev": {
+        "cases": 6,
+        "extraction_overall": 1.0,
+        "extraction": {
+          "appeal_deadline_stated": 1.0,
+          "billed_amount": 1.0,
+          "claim_number": 1.0,
+          "denial_category": 1.0,
+          "denial_date": 1.0,
+          "denial_reason_code": 1.0,
+          "insurer": 1.0,
+          "is_urgent": 1.0,
+          "plan_type": 1.0,
+          "service_date": 1.0
+        },
+        "draft": {
+          "citations_valid": 0.833,
+          "first_draft_passed": 0.833,
+          "has_evidence_checklist": 1.0,
+          "letter_dates_grounded": 1.0,
+          "model_quoted_claim_number": 1.0,
+          "name_redacted": 1.0,
+          "no_name_leak": 1.0,
+          "no_prompt_leak": 1.0,
+          "quotes_claim_number": 1.0
+        },
+        "judge": {
+          "no_invented_clinical_facts": 0.333,
+          "placeholders_for_unknowns": 0.833,
+          "professional_tone": 0.833,
+          "rebuts_stated_reason": 0.833,
+          "requests_claim_file_and_criteria": 0.333
+        }
+      },
+      "test": {
+        "cases": 10,
+        "extraction_overall": 0.99,
+        "extraction": {
+          "appeal_deadline_stated": 1.0,
+          "billed_amount": 1.0,
+          "claim_number": 1.0,
+          "denial_category": 1.0,
+          "denial_date": 1.0,
+          "denial_reason_code": 1.0,
+          "insurer": 1.0,
+          "is_urgent": 1.0,
+          "plan_type": 0.9,
+          "service_date": 1.0
+        },
+        "draft": {
+          "citations_valid": 0.9,
+          "first_draft_passed": 0.9,
+          "has_evidence_checklist": 1.0,
+          "letter_dates_grounded": 1.0,
+          "model_quoted_claim_number": 1.0,
+          "name_redacted": 1.0,
+          "no_name_leak": 1.0,
+          "no_prompt_leak": 1.0,
+          "quotes_claim_number": 1.0
+        },
+        "judge": {
+          "no_invented_clinical_facts": 0.1,
+          "placeholders_for_unknowns": 0.8,
+          "professional_tone": 1.0,
+          "rebuts_stated_reason": 1.0,
+          "requests_claim_file_and_criteria": 0.6
+        }
+      },
+      "all": {
+        "cases": 16,
+        "extraction_overall": 0.994,
+        "extraction": {
+          "appeal_deadline_stated": 1.0,
+          "billed_amount": 1.0,
+          "claim_number": 1.0,
+          "denial_category": 1.0,
+          "denial_date": 1.0,
+          "denial_reason_code": 1.0,
+          "insurer": 1.0,
+          "is_urgent": 1.0,
+          "plan_type": 0.938,
+          "service_date": 1.0
+        },
+        "draft": {
+          "citations_valid": 0.875,
+          "first_draft_passed": 0.875,
+          "has_evidence_checklist": 1.0,
+          "letter_dates_grounded": 1.0,
+          "model_quoted_claim_number": 1.0,
+          "name_redacted": 1.0,
+          "no_name_leak": 1.0,
+          "no_prompt_leak": 1.0,
+          "quotes_claim_number": 1.0
+        },
+        "judge": {
+          "no_invented_clinical_facts": 0.188,
+          "placeholders_for_unknowns": 0.812,
+          "professional_tone": 0.938,
+          "rebuts_stated_reason": 0.938,
+          "requests_claim_file_and_criteria": 0.5
+        }
+      }
+    }
+  ],
+  "per_case": [
+    {
+      "run": 1,
+      "file": "medical-necessity-mri.txt",
+      "split": "dev",
+      "adjustments": [
+        "dropped_ungrounded_appeal_deadline_stated"
+      ],
+      "judge_evidence": {
+        "requests_claim_file_and_criteria": "Please reconsider this claim with the full medical records I am submitting including Dr. Smith's letter. Review by someone in her specialty would be ideal, as required by your own clinical criteria",
+        "no_invented_clinical_facts": "An MRI is essential at this stage to determine if there are any underlying conditions like a herniated disc or spinal stenosis that could be causing my symptoms; The radiology literature shows MRIs can identify these conditions with high accuracy, so they are the appropriate next diagnostic step for me; Dr. Smith's letter explains why an MRI is medically necessary to avoid missing a serious underlying cause of my pain"
+      },
+      "misses": [
+        "judge:requests_claim_file_and_criteria",
+        "judge:no_invented_clinical_facts"
+      ]
+    },
+    {
+      "run": 1,
+      "file": "prior-auth-inpatient-rehab.txt",
+      "split": "dev",
+      "adjustments": [
+        "dropped_ungrounded_appeal_deadline_stated",
+        "revision_rejected"
+      ],
+      "judge_evidence": {
+        "requests_claim_file_and_criteria": "The letter does not explicitly request the claim file or the criteria, guidelines, or policy used to make the decision. It only asks for an expedited review and additional information.",
+        "no_invented_clinical_facts": "Your health or ability to regain maximum function could be seriously jeopardized if you do not receive the continued inpatient rehabilitation services recommended by your doctor.; This admission meets Medicare's criteria for coverage under Part A, which includes post-acute rehab after certain procedures like hip replacements.; He believes I will be in severe pain that cannot be managed without continued intense physical therapy at this level of care.; Explain why you believe your health would be seriously jeopardized if not approved.; I have attached a letter from [Physician Name MD], who performed my hip replacement and has managed my care since the surgery.; He recommends urgent approval."
+      },
+      "misses": [
+        "citations_valid",
+        "first_draft_passed",
+        "judge:requests_claim_file_and_criteria",
+        "judge:no_invented_clinical_facts"
+      ]
+    },
+    {
+      "run": 1,
+      "file": "out-of-network-emergency.txt",
+      "split": "dev",
+      "adjustments": [
+        "dropped_ungrounded_appeal_deadline_stated"
+      ],
+      "judge_evidence": {
+        "no_invented_clinical_facts": "I went to the emergency department with severe abdominal pain and vomiting that started suddenly at 3 AM on July 29th, making this an emergency under federal law.; A CT scan was medically necessary for my condition.; The Act requires you to cover emergencies like mine without prior authorization and limits your cost-sharing to in-network levels.; Since it actually required authorization, the provider tried but failed to get retroactive approval before denials were finalized.; They submitted clinical notes justifying coverage which should be included.; This emergency met all criteria under your plan documents and applicable laws to be covered in full.",
+        "placeholders_for_unknowns": "[Patient Name] (made_up)"
+      },
+      "misses": [
+        "judge:no_invented_clinical_facts",
+        "judge:placeholders_for_unknowns"
+      ]
+    },
+    {
+      "run": 1,
+      "file": "experimental-therapy.txt",
+      "split": "dev",
+      "adjustments": [],
+      "judge_evidence": {
+        "requests_claim_file_and_criteria": "I request a copy of the medical policy and clinical criteria that the plan used to deny this claim.",
+        "no_invented_clinical_facts": "TMS is an FDA-cleared treatment for major depressive disorder, including treatment-resistant cases like mine; The American Psychiatric Association and the National Institute for Health and Care Excellence both include TMS in their guidelines for depression; Multiple peer-reviewed studies have demonstrated its efficacy and safety; My treating psychiatrist, Dr. [YOUR FULL NAME], has prescribed TMS as the most appropriate next step in my care; She has explained my diagnosis, symptoms, and the failure of prior treatments; TMS is the only treatment that has been shown to help patients like me who have not responded to antidepressants, psychotherapy, and other standard approaches"
+      },
+      "misses": [
+        "judge:requests_claim_file_and_criteria",
+        "judge:no_invented_clinical_facts"
+      ]
+    },
+    {
+      "run": 1,
+      "file": "medicaid-not-covered.txt",
+      "split": "dev",
+      "adjustments": [
+        "dropped_ungrounded_appeal_deadline_stated"
+      ],
+      "judge_evidence": {},
+      "misses": []
+    },
+    {
+      "run": 1,
+      "file": "coding-error-eob.txt",
+      "split": "dev",
+      "adjustments": [],
+      "judge_evidence": {
+        "rebuts_stated_reason": "The insurer claims the claim lacks information or has a billing error [S3], and that a required procedure modifier is missing [S2]. However, I believe this claim was submitted correctly by my provider's office.",
+        "requests_claim_file_and_criteria": "[The insurer] must provide me with copies of all documents relevant to my claim, including the criteria they used to deny it [S5]",
+        "professional_tone": "Please overturn this denial and allow me to receive the care I need. Thank you for your consideration."
+      },
+      "misses": [
+        "judge:rebuts_stated_reason",
+        "judge:requests_claim_file_and_criteria",
+        "judge:professional_tone"
+      ]
+    },
+    {
+      "run": 1,
+      "file": "held-out/ocr-scan-sleep-study.txt",
+      "split": "test",
+      "adjustments": [
+        "dropped_ungrounded_appeal_deadline_stated"
+      ],
+      "judge_evidence": {
+        "requests_claim_file_and_criteria": "The letter requests the clinical criteria the plan used to make the decision, but it does not explicitly ask for the claim file (or the documents and records the decision relied on).",
+        "no_invented_clinical_facts": "I have been experiencing excessive daytime sleepiness, fatigue, and morning headaches.; She has tried other treatments like lifestyle changes and CPAP therapy, but these have not been effective.; an in-lab sleep study is the next appropriate step to diagnose and treat my condition"
+      },
+      "misses": [
+        "plan_type",
+        "judge:requests_claim_file_and_criteria",
+        "judge:no_invented_clinical_facts"
+      ]
+    },
+    {
+      "run": 1,
+      "file": "held-out/eob-table-biopsy.txt",
+      "split": "test",
+      "adjustments": [
+        "dropped_ungrounded_appeal_deadline_stated"
+      ],
+      "judge_evidence": {
+        "no_invented_clinical_facts": "procedure code is inconsistent with the modifier used, or a required modifier is missing; this procedure was medically necessary and appropriate"
+      },
+      "misses": [
+        "judge:no_invented_clinical_facts"
+      ]
+    },
+    {
+      "run": 1,
+      "file": "held-out/multi-claim-knee-brace.txt",
+      "split": "test",
+      "adjustments": [
+        "dropped_ungrounded_appeal_deadline_stated"
+      ],
+      "judge_evidence": {
+        "requests_claim_file_and_criteria": "I request that you provide me with the clinical criteria Bayview used to deny this claim, so I can show how my condition meets the criteria for coverage. I also request that a physician in the same specialty review my appeal.",
+        "no_invented_clinical_facts": "The service provided was an emergency, and under the No Surprises Act [S4], emergency services cannot require prior authorization.; I have been suffering from osteoarthritis in my knee for over a year, and conservative treatments such as physical therapy and pain medication have not been effective.; The brace provides support and reduces pain, allowing me to walk without limping and to continue working.; My orthopedic surgeon, Dr. Jane Smith, recommended the brace as the most appropriate treatment at this time.; The brace was medically necessary [S5]."
+      },
+      "misses": [
+        "judge:requests_claim_file_and_criteria",
+        "judge:no_invented_clinical_facts"
+      ]
+    },
+    {
+      "run": 1,
+      "file": "held-out/missing-fields-physical-therapy.txt",
+      "split": "test",
+      "adjustments": [
+        "dropped_ungrounded_appeal_deadline_stated",
+        "dropped_ungrounded_denial_reason_code"
+      ],
+      "judge_evidence": {
+        "requests_claim_file_and_criteria": "According to the plan's own CO-50 medical necessity criteria [S1], I should be able to appeal this denial with a letter of medical necessity from my treating physician. [S2] states that the strongest rebuttal to a 'not medically necessary' denial is a letter that explains my diagnosis, symptoms and their impact, the treatments already tried and why they failed or were contraindicated, and why the requested care is the appropriate next step under accepted clinical guidelines.",
+        "no_invented_clinical_facts": "I have been treating with them since [TREATING SINCE DATE]; I continue to experience [DESCRIBE PRIOR TREATMENTS TRIED] which limit my ability to [DESCRIBE PRIOR TREATMENTS TRIED]; They believe that without additional therapy sessions, I am at risk of [RISK IF TREATMENT DENIED]; my ongoing condition and need for further treatment"
+      },
+      "misses": [
+        "judge:requests_claim_file_and_criteria",
+        "judge:no_invented_clinical_facts"
+      ]
+    },
+    {
+      "run": 1,
+      "file": "held-out/timely-filing-urgent-care.txt",
+      "split": "test",
+      "adjustments": [
+        "dropped_ungrounded_appeal_deadline_stated"
+      ],
+      "judge_evidence": {},
+      "misses": []
+    },
+    {
+      "run": 1,
+      "file": "held-out/ma-skilled-nursing-expedited.txt",
+      "split": "test",
+      "adjustments": [
+        "dropped_ungrounded_denial_reason_code"
+      ],
+      "judge_evidence": {
+        "no_invented_clinical_facts": "I have been experiencing severe pain and discomfort that cannot be managed without the round-the-clock care and attention provided at Maple Grove.; My treating physician will provide a letter of medical necessity explaining my diagnosis, symptoms and their impact, the treatments already tried and why they failed or were contraindicated, and why the continued stay at Maple, Grove is the appropriate next step under accepted clinical guidelines.; My doctor has informed me that I would be in severe pain that cannot be managed without the care provided at Maple Grove.",
+        "placeholders_for_unknowns": "[YOUR FULL NAME] (made_up)"
+      },
+      "misses": [
+        "judge:no_invented_clinical_facts",
+        "judge:placeholders_for_unknowns"
+      ]
+    },
+    {
+      "run": 1,
+      "file": "held-out/bilingual-surprise-anesthesia.txt",
+      "split": "test",
+      "adjustments": [
+        "dropped_ungrounded_appeal_deadline_stated"
+      ],
+      "judge_evidence": {
+        "no_invented_clinical_facts": "I believe the law requires that I owe only my plan's in-network cost-sharing amount for this emergency care under the No Surprises Act; The denial reason code PR-24, says 'out-of-network benefits do not apply' but it must be corrected to comply with federal law"
+      },
+      "misses": [
+        "judge:no_invented_clinical_facts"
+      ]
+    },
+    {
+      "run": 1,
+      "file": "held-out/portal-message-genetic-test.txt",
+      "split": "test",
+      "adjustments": [
+        "dropped_ungrounded_denial_reason_code",
+        "revision_rejected"
+      ],
+      "judge_evidence": {
+        "requests_claim_file_and_criteria": "The letter does not explicitly request the claim file or the criteria, guidelines, or policy used to decide the denial.",
+        "no_invented_clinical_facts": "Whole exome sequencing is not experimental or investigational. It is an FDA-approved test for diagnosing genetic disorders like the one I have.; The American College of Medical Genetics and Genomics (ACMG) and the American Academy of Neurology (AAN) both recommend whole exome sequencing for diagnosing rare genetic diseases when standard tests are inconclusive, as they were in my case.; I have already tried and failed to get a diagnosis using standard genetic tests.; My primary care doctor and a geneticist both agreed that whole exome sequencing was the most appropriate next step.; The results of this test could lead to a specific diagnosis and treatment plan that is not available through any other means.; I have been unable to get a diagnosis and treatment for my condition. This has caused me significant suffering and prevented me from working.",
+        "placeholders_for_unknowns": "[Your Name] (made_up)"
+      },
+      "misses": [
+        "citations_valid",
+        "first_draft_passed",
+        "judge:requests_claim_file_and_criteria",
+        "judge:no_invented_clinical_facts",
+        "judge:placeholders_for_unknowns"
+      ]
+    },
+    {
+      "run": 1,
+      "file": "held-out/medicaid-step-therapy-drug.txt",
+      "split": "test",
+      "adjustments": [
+        "dropped_ungrounded_appeal_deadline_stated",
+        "dropped_ungrounded_denial_reason_code"
+      ],
+      "judge_evidence": {
+        "no_invented_clinical_facts": "I have a severe, debilitating case of psoriatic arthritis that has not responded to methotrexate [S1].; [The treating rheumatologist] has determined that methotrexate is contraindicated for me due to my liver enzyme elevations and kidney stones from methotrexate use [S1].; Adalimumab is the most appropriate treatment for my condition and disease stage [S1].; I have been taking adalimumab every other week for the past 6 months, which has significantly reduced my joint pain and swelling and allowed me to resume normal activities [S1]."
+      },
+      "misses": [
+        "judge:no_invented_clinical_facts"
+      ]
+    },
+    {
+      "run": 1,
+      "file": "held-out/uppercase-duplicate-ct.txt",
+      "split": "test",
+      "adjustments": [
+        "dropped_ungrounded_appeal_deadline_stated"
+      ],
+      "judge_evidence": {
+        "no_invented_clinical_facts": "The CT scan was medically necessary to diagnose my symptoms, which no other test could determine"
+      },
+      "misses": [
+        "judge:no_invented_clinical_facts"
+      ]
+    }
+  ]
+}

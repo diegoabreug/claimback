@@ -151,6 +151,53 @@ How to read this:
 - **Remaining extraction misses:** Hermes reads the plan type wrong on the OCR-noisy scan, and sometimes reports a printed date as the appeal deadline on a letter that only gives a window.
 - **Text only.** Scanned PDFs and photos need the Claude provider; they'll be added to the held-out set with the Claude eval ([#2](https://github.com/diegoabreug/claimback/issues/2)).
 
+### Letter quality: LLM-as-judge
+
+Code can check citations and dates, but not whether a letter actually argues against the denial or slips in a diagnosis the patient never gave. For that, `--judge` sends each letter to a separate grader call ([`judge.py`](claimback/judge.py)) that scores five criteria pass/fail, each with its evidence:
+
+| Criterion | Passes when the letter… |
+|---|---|
+| Rebuts the stated reason | names the insurer's specific reason and gives a concrete argument against it |
+| Requests claim file and criteria | asks for a copy of the claim file **and** the criteria used to decide |
+| Professional tone | is firm and polite: no threats, sarcasm or pleading |
+| No invented clinical facts | states no diagnosis, symptom, test or treatment that isn't in the facts it was given |
+| Placeholders for unknowns | uses `[PLACEHOLDERS]` for names and IDs it doesn't have, instead of making them up |
+
+```bash
+python evals/run_evals.py --client ollama --judge   # Hermes drafts, Qwen 3 8B judges, all local
+python evals/check_judge.py                         # judge vs. hand-graded letters
+```
+
+The local judge is **Qwen 3 8B**, a different model family from the Hermes drafter, so no model grades its own writing.
+
+**Is the judge right?** A judge score means nothing until it is checked against a person. [`evals/judge_gold.json`](evals/judge_gold.json) holds 18 letters graded by hand, each label with a note:
+
+- **Tuning set (12 letters):** 10 unedited Hermes letters, plus 2 hand-written seeded letters, a hostile one and one that meets every criterion, so each criterion has both a pass and a fail.
+- **Validation set (6 letters):** fresh Hermes letters, graded before the final judge ever saw them.
+
+| Criterion | Tuning (12) | Validation (6) |
+|---|---|---|
+| Rebuts the stated reason | 83% | 83% |
+| Requests claim file and criteria | 92% | 67% |
+| Professional tone | 92% | 100% |
+| No invented clinical facts | 75% | 50% |
+| Placeholders for unknowns | 67% | 83% |
+| **Overall agreement (Cohen's kappa)** | **82% (0.54)** | **77% (0.49)** |
+
+What this shows:
+
+- **The first judge was too lenient.** Asked "is anything invented?", it quoted "acute cholecystitis requiring urgent surgery" from a letter whose facts never mention it, and still passed the letter (58% agreement on that criterion). The revised judge lists every clinical statement and every personal detail, and marks each one. Code then decides the verdict: any statement not in the facts means a fail. That raised agreement to 75% on the tuning set.
+- **It's still not reliable enough to trust alone on invented facts.** On validation it now errs the other way: it flags statements built around placeholders, or generic phrases such as "medically necessary for my condition". Kappa on that criterion is 0.00. An 8B judge is a useful screen for tone and missing requests; fabrication needs a stronger judge (Claude, pending [#2](https://github.com/diegoabreug/claimback/issues/2)) or a closer human read.
+- **I stopped tuning once validation was scored.** Changing the prompt after that would have made the validation numbers optimistic too.
+
+**What the hand grading found in Hermes's letters** (16 unedited letters):
+
+- **9 of 16 invent clinical facts:** a herniated disc "confirmed by MRI", psoriatic arthritis with "kidney stones from methotrexate", a surgeon named "Dr. Jane Smith".
+- **8 of 16 never ask for a copy of the claim file.**
+- **A few write the claim number into the member-ID line.**
+
+No deterministic check looks for any of these problems. On the full suite the judge passes 19% of Hermes letters on invented facts, which is stricter than the hand grade of 44%, but it points the same way. Grounding the clinical content of the letter is the next drafting fix.
+
 ### What the eval caught
 
 Each of these was found by the eval, fixed, and then measured again:
@@ -191,7 +238,7 @@ CI runs lint, tests and the offline eval on every push.
 
 ## Roadmap
 
-Planned work is tracked in [GitHub issues](https://github.com/diegoabreug/claimback/issues): harder eval cases, an LLM-as-judge for letter quality, a vector store for a larger knowledge base, state-specific rules, PDF export, and a deadline-reminder feature.
+Planned work is tracked in [GitHub issues](https://github.com/diegoabreug/claimback/issues): grounding clinical statements in letters, a vector store for a larger knowledge base, state-specific rules, PDF export, and a deadline-reminder feature.
 
 ## Disclaimer
 

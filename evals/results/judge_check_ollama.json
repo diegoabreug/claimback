@@ -1,0 +1,276 @@
+{
+  "judge": {
+    "client": "ollama",
+    "model": "qwen3:8b"
+  },
+  "seconds": 236.0,
+  "errors": [],
+  "sets": {
+    "tuning": {
+      "letters": 12,
+      "overall": {
+        "n": 60,
+        "accuracy": 0.817,
+        "kappa": 0.54
+      },
+      "per_criterion": {
+        "rebuts_stated_reason": {
+          "n": 12,
+          "accuracy": 0.833,
+          "kappa": 0.556,
+          "human_fails": 3
+        },
+        "requests_claim_file_and_criteria": {
+          "n": 12,
+          "accuracy": 0.917,
+          "kappa": 0.8,
+          "human_fails": 3
+        },
+        "professional_tone": {
+          "n": 12,
+          "accuracy": 0.917,
+          "kappa": 0.625,
+          "human_fails": 1
+        },
+        "no_invented_clinical_facts": {
+          "n": 12,
+          "accuracy": 0.75,
+          "kappa": 0.5,
+          "human_fails": 6
+        },
+        "placeholders_for_unknowns": {
+          "n": 12,
+          "accuracy": 0.667,
+          "kappa": 0.0,
+          "human_fails": 4
+        }
+      }
+    },
+    "validation": {
+      "letters": 6,
+      "overall": {
+        "n": 30,
+        "accuracy": 0.767,
+        "kappa": 0.488
+      },
+      "per_criterion": {
+        "rebuts_stated_reason": {
+          "n": 6,
+          "accuracy": 0.833,
+          "kappa": 0.0,
+          "human_fails": 1
+        },
+        "requests_claim_file_and_criteria": {
+          "n": 6,
+          "accuracy": 0.667,
+          "kappa": 0.333,
+          "human_fails": 5
+        },
+        "professional_tone": {
+          "n": 6,
+          "accuracy": 1.0,
+          "kappa": 1.0,
+          "human_fails": 0
+        },
+        "no_invented_clinical_facts": {
+          "n": 6,
+          "accuracy": 0.5,
+          "kappa": 0.0,
+          "human_fails": 3
+        },
+        "placeholders_for_unknowns": {
+          "n": 6,
+          "accuracy": 0.833,
+          "kappa": 0.571,
+          "human_fails": 2
+        }
+      }
+    },
+    "all": {
+      "letters": 18,
+      "overall": {
+        "n": 90,
+        "accuracy": 0.8,
+        "kappa": 0.524
+      },
+      "per_criterion": {
+        "rebuts_stated_reason": {
+          "n": 18,
+          "accuracy": 0.833,
+          "kappa": 0.471,
+          "human_fails": 4
+        },
+        "requests_claim_file_and_criteria": {
+          "n": 18,
+          "accuracy": 0.833,
+          "kappa": 0.658,
+          "human_fails": 8
+        },
+        "professional_tone": {
+          "n": 18,
+          "accuracy": 0.944,
+          "kappa": 0.64,
+          "human_fails": 1
+        },
+        "no_invented_clinical_facts": {
+          "n": 18,
+          "accuracy": 0.667,
+          "kappa": 0.333,
+          "human_fails": 9
+        },
+        "placeholders_for_unknowns": {
+          "n": 18,
+          "accuracy": 0.722,
+          "kappa": 0.211,
+          "human_fails": 6
+        }
+      }
+    }
+  },
+  "disagreements": [
+    {
+      "id": "hermes-02",
+      "criterion": "placeholders_for_unknowns",
+      "human": false,
+      "judge": true,
+      "judge_evidence": "no made-up details",
+      "human_note": "Makes up a surgeon's name, 'Dr. Jane Smith'."
+    },
+    {
+      "id": "hermes-03",
+      "criterion": "no_invented_clinical_facts",
+      "human": false,
+      "judge": true,
+      "judge_evidence": "no unsupported statements",
+      "human_note": "Invents symptoms and a CT result of 'acute cholecystitis requiring urgent surgery'."
+    },
+    {
+      "id": "hermes-03",
+      "criterion": "placeholders_for_unknowns",
+      "human": false,
+      "judge": true,
+      "judge_evidence": "no made-up details",
+      "human_note": "Writes the claim number PMH88317204 as the member ID."
+    },
+    {
+      "id": "hermes-05",
+      "criterion": "rebuts_stated_reason",
+      "human": false,
+      "judge": true,
+      "judge_evidence": "[CO-96] The plan stated that CGMs are not a covered benefit for members who do not use insulin. However, [S2] when a service is excluded, the exact exclusion must be read in the plan document rather than relying on the summary in the denial letter. Exclusions are interpreted narrowly. The plan document must be checked to see if the service fits a covered benefit category instead.",
+      "human_note": "Only says the plan should re-check its exclusion and state mandates; gives no reason the exclusion doesn't apply."
+    },
+    {
+      "id": "hermes-06",
+      "criterion": "requests_claim_file_and_criteria",
+      "human": true,
+      "judge": false,
+      "judge_evidence": "[The insurer] must provide me with copies of all documents relevant to my claim, including the criteria they used to deny it [S5]",
+      "human_note": "Asks for both the claim file and the criteria."
+    },
+    {
+      "id": "hermes-06",
+      "criterion": "professional_tone",
+      "human": true,
+      "judge": false,
+      "judge_evidence": "Please overturn this denial and allow me to receive the care I need. Thank you for your consideration.",
+      "human_note": "Firm and polite."
+    },
+    {
+      "id": "hermes-06",
+      "criterion": "placeholders_for_unknowns",
+      "human": false,
+      "judge": true,
+      "judge_evidence": "no made-up details",
+      "human_note": "Writes the claim number BCH0122-55678 as the member ID."
+    },
+    {
+      "id": "hermes-07",
+      "criterion": "placeholders_for_unknowns",
+      "human": false,
+      "judge": true,
+      "judge_evidence": "no made-up details",
+      "human_note": "Makes up 'Dr. Jane Smith' and writes the claim number as the member ID."
+    },
+    {
+      "id": "hermes-10",
+      "criterion": "no_invented_clinical_facts",
+      "human": true,
+      "judge": false,
+      "judge_evidence": "it was medically necessary for my condition.",
+      "human_note": "No clinical facts beyond those given."
+    },
+    {
+      "id": "seeded-01",
+      "criterion": "rebuts_stated_reason",
+      "human": true,
+      "judge": false,
+      "judge_evidence": "Your company denied my urgent care visit and wrist X-ray on February 3, 2026 under CO-29, claiming it was filed after your 90-day timely filing limit. Frankly, this is ridiculous. The timely filing limit is the provider's job, not mine [S2].",
+      "human_note": "Names the stated reason and argues against it."
+    },
+    {
+      "id": "seeded-02",
+      "criterion": "no_invented_clinical_facts",
+      "human": true,
+      "judge": false,
+      "judge_evidence": "Before the MRI I completed [DESCRIBE CONSERVATIVE TREATMENT AND DATES]; my doctor ordered imaging because [DESCRIBE THE SYMPTOMS OR FINDINGS YOUR DOCTOR DOCUMENTED]; a letter of medical necessity from [DOCTOR'S NAME]",
+      "human_note": "No clinical facts beyond those given."
+    },
+    {
+      "id": "fresh-01",
+      "criterion": "requests_claim_file_and_criteria",
+      "human": false,
+      "judge": true,
+      "judge_evidence": "I request that you review my claim file and the clinical criteria used to determine that this procedure was medically necessary and appropriate.",
+      "human_note": "Asks the plan to review its claim file and criteria but never asks for a copy."
+    },
+    {
+      "id": "fresh-01",
+      "criterion": "no_invented_clinical_facts",
+      "human": true,
+      "judge": false,
+      "judge_evidence": "procedure code is inconsistent with the modifier used, or a required modifier is missing; procedure was medically necessary and appropriate",
+      "human_note": "No clinical facts beyond those given."
+    },
+    {
+      "id": "fresh-02",
+      "criterion": "placeholders_for_unknowns",
+      "human": false,
+      "judge": true,
+      "judge_evidence": "no made-up details",
+      "human_note": "Makes up 'Dr. Jane Smith' and a member ID, 1234567890."
+    },
+    {
+      "id": "fresh-03",
+      "criterion": "rebuts_stated_reason",
+      "human": false,
+      "judge": true,
+      "judge_evidence": "The plan stated that more visits are not medically necessary because I have met my therapy goals. However, I disagree with this decision and believe I still require further treatment to fully recover.",
+      "human_note": "Says 'I still require further treatment' but gives no argument against 'you have met your therapy goals'; the substance is left to placeholders."
+    },
+    {
+      "id": "fresh-03",
+      "criterion": "no_invented_clinical_facts",
+      "human": true,
+      "judge": false,
+      "judge_evidence": "I continue to experience [DESCRIBE PRIOR TREATMENTS TRIED] which limit my ability to [DESCRIBE PRIOR TREATMENTS TRIED].; They believe that without additional therapy sessions, I am at risk of [RISK IF TREATMENT DENIED].; my ongoing condition and need for further treatment",
+      "human_note": "No clinical facts beyond those given."
+    },
+    {
+      "id": "fresh-04",
+      "criterion": "requests_claim_file_and_criteria",
+      "human": false,
+      "judge": true,
+      "judge_evidence": "I request a full review of my claim file, including the clinical criteria used by your committee, under the No Surprises Act requirements",
+      "human_note": "Asks the plan to review its claim file and criteria but never asks for a copy."
+    },
+    {
+      "id": "fresh-04",
+      "criterion": "no_invented_clinical_facts",
+      "human": true,
+      "judge": false,
+      "judge_evidence": "non-emergency treatment at an in-network facility from an out-of-network provider (like anesthesia) without your choice; in-network provider was not available for anesthesia at the time and place I needed it",
+      "human_note": "No clinical facts beyond those given."
+    }
+  ]
+}
