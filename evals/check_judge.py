@@ -30,17 +30,56 @@ from claimback.models import DenialExtraction  # noqa: E402
 SETS = ("tuning", "validation")
 
 
+def gold_problems(letters: list[dict]) -> list[str]:
+    """Everything wrong with the hand-graded file, found before any judge call.
+
+    A full check takes minutes on a local model; a missing label should not surface as a
+    KeyError halfway through it.
+    """
+    problems, seen = [], set()
+    for i, item in enumerate(letters):
+        name = item.get("id") or f"letter #{i + 1}"
+        if name in seen:
+            problems.append(f"{name}: duplicate id")
+        seen.add(name)
+        if item.get("set") not in SETS:
+            problems.append(f"{name}: set must be one of {', '.join(SETS)}")
+        if not str(item.get("letter", "")).strip():
+            problems.append(f"{name}: letter is empty")
+        for field in ("labels", "notes"):
+            got = item.get(field) or {}
+            missing = [c for c in CRITERIA if c not in got]
+            extra = sorted(set(got) - set(CRITERIA))
+            if missing:
+                problems.append(f"{name}: {field} missing {', '.join(missing)}")
+            if extra:
+                problems.append(f"{name}: {field} has unknown {', '.join(extra)}")
+        if any(not isinstance(v, bool) for v in (item.get("labels") or {}).values()):
+            problems.append(f"{name}: labels must be true or false")
+        try:
+            DenialExtraction.model_validate(item.get("extraction"))
+        except Exception as e:
+            problems.append(f"{name}: extraction is invalid ({type(e).__name__})")
+    return problems
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--judge", choices=["ollama", "claude"], default="ollama")
     parser.add_argument("--judge-model", help="Override the judge model.")
     args = parser.parse_args()
 
-    load_env(ROOT / ".env")
-    judge = make_judge(args.judge, args.judge_model)
     letters = json.loads((ROOT / "evals" / "judge_gold.json").read_text(encoding="utf-8"))[
         "letters"
     ]
+    problems = gold_problems(letters)
+    if problems:
+        print("evals/judge_gold.json has problems; fix them before running the judge:")
+        print("\n".join(f"  - {p}" for p in problems))
+        return 1
+
+    load_env(ROOT / ".env")
+    judge = make_judge(args.judge, args.judge_model)
 
     rows: list[tuple[str, str, bool, bool]] = []  # (set, criterion, judge, human)
     disagreements, errors = [], []

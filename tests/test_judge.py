@@ -134,19 +134,41 @@ def test_hand_graded_set_covers_every_criterion_with_both_verdicts():
     for c in CRITERIA:
         labels = {item["labels"][c] for item in letters}
         assert labels == {True, False}, f"{c} needs both a pass and a fail to test the judge"
-    for item in letters:
-        DenialExtraction.model_validate(item["extraction"])
-        assert set(item["labels"]) == set(CRITERIA)
+    assert load_script("check_judge").gold_problems(letters) == []
 
 
-def load_runner():
+def test_judge_check_rejects_a_broken_gold_file_before_calling_the_judge():
+    good = json.loads(GOLD.read_text(encoding="utf-8"))["letters"][0]
+    broken = json.loads(json.dumps(good))
+    del broken["labels"]["professional_tone"]
+    broken["notes"]["tone"] = "typo in the criterion name"
+    broken["labels"]["rebuts_stated_reason"] = "yes"
+    broken["set"] = "holdout"
+    broken["extraction"] = {}
+
+    problems = load_script("check_judge").gold_problems([good, broken])
+
+    name = good["id"]
+    assert f"{name}: duplicate id" in problems
+    assert f"{name}: labels missing professional_tone" in problems
+    assert f"{name}: notes has unknown tone" in problems
+    assert f"{name}: labels must be true or false" in problems
+    assert f"{name}: set must be one of tuning, validation" in problems
+    assert any(p.startswith(f"{name}: extraction is invalid") for p in problems)
+    assert len(problems) == 6  # the intact first letter adds nothing
+
+
+def load_script(name: str):
     import importlib.util
 
-    path = GOLD.parent / "run_evals.py"
-    spec = importlib.util.spec_from_file_location("run_evals", path)
+    spec = importlib.util.spec_from_file_location(name, GOLD.parent / f"{name}.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+def load_runner():
+    return load_script("run_evals")
 
 
 def test_eval_runner_adds_judge_verdicts_and_reports_judge_failures():
