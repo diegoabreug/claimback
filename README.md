@@ -175,6 +175,8 @@ The local judge is **Qwen 3 8B**, a different model family from the Hermes draft
 - **Tuning set (12 letters):** 10 unedited Hermes letters, plus 2 hand-written seeded letters, a hostile one and one that meets every criterion, so each criterion has both a pass and a fail.
 - **Validation set (6 letters):** fresh Hermes letters, graded before the final judge ever saw them.
 
+To add or regrade a letter, edit the JSON and rerun `check_judge.py`: it rejects a missing or misspelled criterion, a non-boolean label or a duplicate id before calling the judge.
+
 | Criterion | Tuning (12) | Validation (6) |
 |---|---|---|
 | Rebuts the stated reason | 83% | 83% |
