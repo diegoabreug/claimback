@@ -16,10 +16,13 @@ from claimback.evaluation import (
 )
 from claimback.models import AppealDraft, DenialExtraction, Passage
 from claimback.pipeline import (
+    RECORDS_REQUEST,
     analyze,
+    asks_for_records,
     check_citations,
     draft_problems,
     ensure_claim_number,
+    ensure_records_request,
     ground_codes,
     ground_dates,
 )
@@ -220,6 +223,41 @@ def test_draft_problems_flags_prompt_leaks():
     draft = AppealDraft(letter="The billed amount was $685 [denial_facts] [S1].")
     problems = draft_problems(draft, [passage(1)], set())
     assert len(problems) == 1 and "internal tags" in problems[0]
+
+
+def test_draft_problems_flag_made_up_doctors_and_claim_number_as_member_id():
+    letter = (
+        "Member ID: PMH88317204\nDr. Jane Smith ordered the scan [S1]. "
+        "Dr. Okafor agreed. [DOCTOR'S NAME] can confirm."
+    )
+    problems = draft_problems(
+        AppealDraft(letter=letter),
+        [passage(1)],
+        set(),
+        facts='{"provider": "Dr. Okafor"}',
+        claim_number="PMH88317204",
+    )
+    assert len(problems) == 2
+    assert "Jane Smith" in problems[0] and "Okafor" not in problems[0]
+    assert "not the member ID" in problems[1]
+    clean = AppealDraft(letter="Re: Claim PMH88317204\nMember ID: [MEMBER ID] [S1]")
+    assert draft_problems(clean, [passage(1)], set(), claim_number="PMH88317204") == []
+
+
+def test_records_request_is_added_before_the_closing_once():
+    letter = "Dear Plan,\n\nPlease approve the MRI.\n\nSincerely,\n[YOUR FULL NAME]"
+    draft = AppealDraft(letter=letter)
+    assert ensure_records_request(draft) == ["inserted_records_request"]
+    lines = draft.letter.splitlines()
+    assert lines[lines.index("Sincerely,") - 2] == RECORDS_REQUEST
+    assert ensure_records_request(draft) == []
+
+
+def test_reviewing_the_claim_file_is_not_asking_for_a_copy():
+    # The hand grades count "please review the claim file" as a miss: the patient
+    # needs the documents, not a promise that someone looked at them.
+    assert not asks_for_records("Please review my claim file and the criteria used.")
+    assert asks_for_records("Send me copies of the claim file. Include the guidelines used.")
 
 
 def test_passing_draft_is_not_revised():

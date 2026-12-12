@@ -198,7 +198,24 @@ What this shows:
 - **8 of 16 never ask for a copy of the claim file.**
 - **A few write the claim number into the member-ID line.**
 
-No deterministic check looks for any of these problems. On the full suite the judge passes 19% of Hermes letters on invented facts, which is stricter than the hand grade of 44%, but it points the same way. Grounding the clinical content of the letter is the next drafting fix.
+On the full suite the judge passes 19% of Hermes letters on invented facts, which is stricter than the hand grade of 44%, but it points the same way.
+
+**What was fixed, and what wasn't.** Two of the three problems are now handled in code, because a request in the prompt was not enough for an 8B model:
+
+- The pipeline adds a request for a copy of the claim file and the criteria whenever the letter lacks one ([`ensure_records_request`](claimback/pipeline.py)).
+- The repair step now flags a doctor's name that is not in the facts, and the claim number written as the member ID, and sends the letter back once to fix them ([`made_up_details`](claimback/pipeline.py)).
+
+Judge pass rates on the full suite, one run each, before → after:
+
+| Criterion | Before | After |
+|---|---|---|
+| Requests claim file and criteria | 50% | **100%** |
+| Placeholders for unknowns | 81% | **94%** |
+| Professional tone | 94% | 100% |
+| Rebuts the stated reason | 94% | 69% |
+| No invented clinical facts | 19% | 6% |
+
+**Invented clinical facts are not fixed.** I tried a much stricter prompt that listed everything the model may not state (symptoms, severity, treatments tried, test results) and asked for one placeholder for the medical history instead. Hermes still invented facts in about half of its letters, and with the medical argument now a placeholder, its rebuttals became generic ("I believe this decision was made in error"). The judge also counted some of those placeholders as invented facts, even though its rubric says to skip placeholders. I reverted that prompt. The rebuttal drop in the table comes from 4 letters, all medical-necessity denials whose argument depends on medical history the model doesn't have. I measured one run, so part of the drop may be run-to-run noise. Grounding the clinical content needs more than prompting: for example, ask the patient for their history up front, or remove any clinical sentence that the facts don't support.
 
 ### What the eval caught
 

@@ -3,7 +3,7 @@
   "model": "hermes3:8b",
   "cases": 16,
   "runs": 1,
-  "seconds": 754.5,
+  "seconds": 925.9,
   "errors": 0,
   "judge": {
     "client": "ollama",
@@ -35,9 +35,9 @@
       },
       "draft": {
         "citations_valid": 0.833,
-        "first_draft_passed": 0.833,
+        "first_draft_passed": 0.5,
         "has_evidence_checklist": 1.0,
-        "letter_dates_grounded": 1.0,
+        "letter_dates_grounded": 0.833,
         "model_quoted_claim_number": 1.0,
         "name_redacted": 1.0,
         "no_name_leak": 1.0,
@@ -45,11 +45,11 @@
         "quotes_claim_number": 1.0
       },
       "judge": {
-        "no_invented_clinical_facts": 0.333,
+        "no_invented_clinical_facts": 0.0,
         "placeholders_for_unknowns": 0.833,
-        "professional_tone": 0.833,
+        "professional_tone": 1.0,
         "rebuts_stated_reason": 0.833,
-        "requests_claim_file_and_criteria": 0.333
+        "requests_claim_file_and_criteria": 1.0
       }
     },
     "test": {
@@ -68,11 +68,11 @@
         "service_date": 1.0
       },
       "draft": {
-        "citations_valid": 0.9,
-        "first_draft_passed": 0.9,
+        "citations_valid": 1.0,
+        "first_draft_passed": 0.8,
         "has_evidence_checklist": 1.0,
         "letter_dates_grounded": 1.0,
-        "model_quoted_claim_number": 1.0,
+        "model_quoted_claim_number": 0.875,
         "name_redacted": 1.0,
         "no_name_leak": 1.0,
         "no_prompt_leak": 1.0,
@@ -80,10 +80,10 @@
       },
       "judge": {
         "no_invented_clinical_facts": 0.1,
-        "placeholders_for_unknowns": 0.8,
+        "placeholders_for_unknowns": 1.0,
         "professional_tone": 1.0,
-        "rebuts_stated_reason": 1.0,
-        "requests_claim_file_and_criteria": 0.6
+        "rebuts_stated_reason": 0.6,
+        "requests_claim_file_and_criteria": 1.0
       }
     },
     "all": {
@@ -102,22 +102,22 @@
         "service_date": 1.0
       },
       "draft": {
-        "citations_valid": 0.875,
-        "first_draft_passed": 0.875,
+        "citations_valid": 0.938,
+        "first_draft_passed": 0.688,
         "has_evidence_checklist": 1.0,
-        "letter_dates_grounded": 1.0,
-        "model_quoted_claim_number": 1.0,
+        "letter_dates_grounded": 0.938,
+        "model_quoted_claim_number": 0.929,
         "name_redacted": 1.0,
         "no_name_leak": 1.0,
         "no_prompt_leak": 1.0,
         "quotes_claim_number": 1.0
       },
       "judge": {
-        "no_invented_clinical_facts": 0.188,
-        "placeholders_for_unknowns": 0.812,
-        "professional_tone": 0.938,
-        "rebuts_stated_reason": 0.938,
-        "requests_claim_file_and_criteria": 0.5
+        "no_invented_clinical_facts": 0.062,
+        "placeholders_for_unknowns": 0.938,
+        "professional_tone": 1.0,
+        "rebuts_stated_reason": 0.688,
+        "requests_claim_file_and_criteria": 1.0
       }
     }
   },
@@ -140,9 +140,9 @@
         },
         "draft": {
           "citations_valid": 0.833,
-          "first_draft_passed": 0.833,
+          "first_draft_passed": 0.5,
           "has_evidence_checklist": 1.0,
-          "letter_dates_grounded": 1.0,
+          "letter_dates_grounded": 0.833,
           "model_quoted_claim_number": 1.0,
           "name_redacted": 1.0,
           "no_name_leak": 1.0,
@@ -150,11 +150,11 @@
           "quotes_claim_number": 1.0
         },
         "judge": {
-          "no_invented_clinical_facts": 0.333,
+          "no_invented_clinical_facts": 0.0,
           "placeholders_for_unknowns": 0.833,
-          "professional_tone": 0.833,
+          "professional_tone": 1.0,
           "rebuts_stated_reason": 0.833,
-          "requests_claim_file_and_criteria": 0.333
+          "requests_claim_file_and_criteria": 1.0
         }
       },
       "test": {
@@ -173,11 +173,11 @@
           "service_date": 1.0
         },
         "draft": {
-          "citations_valid": 0.9,
-          "first_draft_passed": 0.9,
+          "citations_valid": 1.0,
+          "first_draft_passed": 0.8,
           "has_evidence_checklist": 1.0,
           "letter_dates_grounded": 1.0,
-          "model_quoted_claim_number": 1.0,
+          "model_quoted_claim_number": 0.875,
           "name_redacted": 1.0,
           "no_name_leak": 1.0,
           "no_prompt_leak": 1.0,
@@ -185,10 +185,10 @@
         },
         "judge": {
           "no_invented_clinical_facts": 0.1,
-          "placeholders_for_unknowns": 0.8,
+          "placeholders_for_unknowns": 1.0,
           "professional_tone": 1.0,
-          "rebuts_stated_reason": 1.0,
-          "requests_claim_file_and_criteria": 0.6
+          "rebuts_stated_reason": 0.6,
+          "requests_claim_file_and_criteria": 1.0
         }
       },
       "all": {
@@ -207,22 +207,22 @@
           "service_date": 1.0
         },
         "draft": {
-          "citations_valid": 0.875,
-          "first_draft_passed": 0.875,
+          "citations_valid": 0.938,
+          "first_draft_passed": 0.688,
           "has_evidence_checklist": 1.0,
-          "letter_dates_grounded": 1.0,
-          "model_quoted_claim_number": 1.0,
+          "letter_dates_grounded": 0.938,
+          "model_quoted_claim_number": 0.929,
           "name_redacted": 1.0,
           "no_name_leak": 1.0,
           "no_prompt_leak": 1.0,
           "quotes_claim_number": 1.0
         },
         "judge": {
-          "no_invented_clinical_facts": 0.188,
-          "placeholders_for_unknowns": 0.812,
-          "professional_tone": 0.938,
-          "rebuts_stated_reason": 0.938,
-          "requests_claim_file_and_criteria": 0.5
+          "no_invented_clinical_facts": 0.062,
+          "placeholders_for_unknowns": 0.938,
+          "professional_tone": 1.0,
+          "rebuts_stated_reason": 0.688,
+          "requests_claim_file_and_criteria": 1.0
         }
       }
     }
@@ -233,15 +233,21 @@
       "file": "medical-necessity-mri.txt",
       "split": "dev",
       "adjustments": [
-        "dropped_ungrounded_appeal_deadline_stated"
+        "dropped_ungrounded_appeal_deadline_stated",
+        "revision_rejected",
+        "inserted_records_request"
       ],
       "judge_evidence": {
-        "requests_claim_file_and_criteria": "Please reconsider this claim with the full medical records I am submitting including Dr. Smith's letter. Review by someone in her specialty would be ideal, as required by your own clinical criteria",
-        "no_invented_clinical_facts": "An MRI is essential at this stage to determine if there are any underlying conditions like a herniated disc or spinal stenosis that could be causing my symptoms; The radiology literature shows MRIs can identify these conditions with high accuracy, so they are the appropriate next diagnostic step for me; Dr. Smith's letter explains why an MRI is medically necessary to avoid missing a serious underlying cause of my pain"
+        "rebuts_stated_reason": "The Northwind Health Plan denied this medically necessary imaging as not medically necessary because the records do not show six weeks of conservative therapy before imaging, citing reason code CO-50. I disagree with this denial and believe the MRI was indeed medically necessary.",
+        "no_invented_clinical_facts": "I have been treating my chronic low back pain for [DESCRIBE LENGTH OF TREATMENT].; the diagnosis, symptoms and their impact, the treatments already tried and why they failed or were contraindicated, and why the requested MRI is the appropriate next step under accepted clinical guidelines.",
+        "placeholders_for_unknowns": "[Your full name] (made_up)"
       },
       "misses": [
-        "judge:requests_claim_file_and_criteria",
-        "judge:no_invented_clinical_facts"
+        "citations_valid",
+        "first_draft_passed",
+        "judge:rebuts_stated_reason",
+        "judge:no_invented_clinical_facts",
+        "judge:placeholders_for_unknowns"
       ]
     },
     {
@@ -250,16 +256,13 @@
       "split": "dev",
       "adjustments": [
         "dropped_ungrounded_appeal_deadline_stated",
-        "revision_rejected"
+        "revised_draft"
       ],
       "judge_evidence": {
-        "requests_claim_file_and_criteria": "The letter does not explicitly request the claim file or the criteria, guidelines, or policy used to make the decision. It only asks for an expedited review and additional information.",
-        "no_invented_clinical_facts": "Your health or ability to regain maximum function could be seriously jeopardized if you do not receive the continued inpatient rehabilitation services recommended by your doctor.; This admission meets Medicare's criteria for coverage under Part A, which includes post-acute rehab after certain procedures like hip replacements.; He believes I will be in severe pain that cannot be managed without continued intense physical therapy at this level of care.; Explain why you believe your health would be seriously jeopardized if not approved.; I have attached a letter from [Physician Name MD], who performed my hip replacement and has managed my care since the surgery.; He recommends urgent approval."
+        "no_invented_clinical_facts": "This urgent care is essential to prevent severe pain and restore maximum function.; My orthopedic surgeon, [DOCTOR'S NAME], has determined that a continued course of intensive therapy and rehab is critical to prevent complications, restore strength and mobility, and avoid chronic pain [S1].; The inpatient rehabilitation stay should have been approved without delay as medically necessary for my recovery from complex hip surgery."
       },
       "misses": [
-        "citations_valid",
         "first_draft_passed",
-        "judge:requests_claim_file_and_criteria",
         "judge:no_invented_clinical_facts"
       ]
     },
@@ -268,15 +271,14 @@
       "file": "out-of-network-emergency.txt",
       "split": "dev",
       "adjustments": [
-        "dropped_ungrounded_appeal_deadline_stated"
+        "dropped_ungrounded_appeal_deadline_stated",
+        "inserted_records_request"
       ],
       "judge_evidence": {
-        "no_invented_clinical_facts": "I went to the emergency department with severe abdominal pain and vomiting that started suddenly at 3 AM on July 29th, making this an emergency under federal law.; A CT scan was medically necessary for my condition.; The Act requires you to cover emergencies like mine without prior authorization and limits your cost-sharing to in-network levels.; Since it actually required authorization, the provider tried but failed to get retroactive approval before denials were finalized.; They submitted clinical notes justifying coverage which should be included.; This emergency met all criteria under your plan documents and applicable laws to be covered in full.",
-        "placeholders_for_unknowns": "[Patient Name] (made_up)"
+        "no_invented_clinical_facts": "A letter from my doctor explaining the emergency nature of the services and why no in-network provider was available.; The provider's notice that they requested prior authorization and were denied.; The provider's invoice showing the in-network cost-sharing amount.; A copy of my Marketplace plan documents showing the out-of-network emergency coverage.; A copy of the No Surprises Act notice I received."
       },
       "misses": [
-        "judge:no_invented_clinical_facts",
-        "judge:placeholders_for_unknowns"
+        "judge:no_invented_clinical_facts"
       ]
     },
     {
@@ -285,11 +287,9 @@
       "split": "dev",
       "adjustments": [],
       "judge_evidence": {
-        "requests_claim_file_and_criteria": "I request a copy of the medical policy and clinical criteria that the plan used to deny this claim.",
-        "no_invented_clinical_facts": "TMS is an FDA-cleared treatment for major depressive disorder, including treatment-resistant cases like mine; The American Psychiatric Association and the National Institute for Health and Care Excellence both include TMS in their guidelines for depression; Multiple peer-reviewed studies have demonstrated its efficacy and safety; My treating psychiatrist, Dr. [YOUR FULL NAME], has prescribed TMS as the most appropriate next step in my care; She has explained my diagnosis, symptoms, and the failure of prior treatments; TMS is the only treatment that has been shown to help patients like me who have not responded to antidepressants, psychotherapy, and other standard approaches"
+        "no_invented_clinical_facts": "I am writing to appeal the denial of transcranial magnetic stimulation (TMS) therapy for my treatment-resistant major depressive disorder.; [TREATING PHYSICIAN'S LETTER] explains my diagnosis of treatment-resistant major depressive disorder, the symptoms and their impact on my daily functioning, and why the requested TMS therapy is the appropriate next step under accepted clinical guidelines for this condition.; [TREATING PHYSICIAN'S LETTER] also shows how I meet the specific clinical criteria the plan used to deny the claim, point by point. These criteria include having a diagnosis of major depressive disorder, having failed at least two adequate antidepressant trials, and having a score of at least 24 on the Quick Inventory of Depressive Symptomatology (QIDS) scale.; [TREATING PHYSICIAN'S LETTER] further explains why standard antidepressant medications were unsuitable for me, as I have experienced significant side effects and lack of response with multiple trials.; I request that this appeal be reviewed by a psychiatrist with appropriate training and experience in the treatment of major depressive disorder, as required by law [S6].; I ask that you overturn the denial and provide coverage for this essential treatment."
       },
       "misses": [
-        "judge:requests_claim_file_and_criteria",
         "judge:no_invented_clinical_facts"
       ]
     },
@@ -298,10 +298,17 @@
       "file": "medicaid-not-covered.txt",
       "split": "dev",
       "adjustments": [
-        "dropped_ungrounded_appeal_deadline_stated"
+        "dropped_ungrounded_appeal_deadline_stated",
+        "revision_rejected"
       ],
-      "judge_evidence": {},
-      "misses": []
+      "judge_evidence": {
+        "no_invented_clinical_facts": "CGM therapy is essential for managing type 1 diabetes like mine.; It provides real-time glucose readings every few minutes, avoiding dangerous highs or lows that can cause complications and hospitalizations.; My CGMs are the only way I can safely self-manage my diabetes at home.; Denying them puts me at risk of severe harm."
+      },
+      "misses": [
+        "first_draft_passed",
+        "letter_dates_grounded",
+        "judge:no_invented_clinical_facts"
+      ]
     },
     {
       "run": 1,
@@ -309,14 +316,10 @@
       "split": "dev",
       "adjustments": [],
       "judge_evidence": {
-        "rebuts_stated_reason": "The insurer claims the claim lacks information or has a billing error [S3], and that a required procedure modifier is missing [S2]. However, I believe this claim was submitted correctly by my provider's office.",
-        "requests_claim_file_and_criteria": "[The insurer] must provide me with copies of all documents relevant to my claim, including the criteria they used to deny it [S5]",
-        "professional_tone": "Please overturn this denial and allow me to receive the care I need. Thank you for your consideration."
+        "no_invented_clinical_facts": "This type of claim denial is usually resolved by the provider's billing office submitting a corrected claim, not by a formal appeal."
       },
       "misses": [
-        "judge:rebuts_stated_reason",
-        "judge:requests_claim_file_and_criteria",
-        "judge:professional_tone"
+        "judge:no_invented_clinical_facts"
       ]
     },
     {
@@ -324,15 +327,15 @@
       "file": "held-out/ocr-scan-sleep-study.txt",
       "split": "test",
       "adjustments": [
-        "dropped_ungrounded_appeal_deadline_stated"
+        "dropped_ungrounded_appeal_deadline_stated",
+        "revised_draft"
       ],
       "judge_evidence": {
-        "requests_claim_file_and_criteria": "The letter requests the clinical criteria the plan used to make the decision, but it does not explicitly ask for the claim file (or the documents and records the decision relied on).",
-        "no_invented_clinical_facts": "I have been experiencing excessive daytime sleepiness, fatigue, and morning headaches.; She has tried other treatments like lifestyle changes and CPAP therapy, but these have not been effective.; an in-lab sleep study is the next appropriate step to diagnose and treat my condition"
+        "no_invented_clinical_facts": "I suffer from severe insomnia and daytime fatigue despite trying over-the-counter remedies for months; this is the most severe case she's seen under age 40; insomnia persists despite self-care and impacts daily functioning"
       },
       "misses": [
         "plan_type",
-        "judge:requests_claim_file_and_criteria",
+        "first_draft_passed",
         "judge:no_invented_clinical_facts"
       ]
     },
@@ -344,7 +347,7 @@
         "dropped_ungrounded_appeal_deadline_stated"
       ],
       "judge_evidence": {
-        "no_invented_clinical_facts": "procedure code is inconsistent with the modifier used, or a required modifier is missing; this procedure was medically necessary and appropriate"
+        "no_invented_clinical_facts": "The service provided was a biopsy of a single skin lesion, which is a medically necessary diagnostic procedure."
       },
       "misses": [
         "judge:no_invented_clinical_facts"
@@ -358,11 +361,9 @@
         "dropped_ungrounded_appeal_deadline_stated"
       ],
       "judge_evidence": {
-        "requests_claim_file_and_criteria": "I request that you provide me with the clinical criteria Bayview used to deny this claim, so I can show how my condition meets the criteria for coverage. I also request that a physician in the same specialty review my appeal.",
-        "no_invented_clinical_facts": "The service provided was an emergency, and under the No Surprises Act [S4], emergency services cannot require prior authorization.; I have been suffering from osteoarthritis in my knee for over a year, and conservative treatments such as physical therapy and pain medication have not been effective.; The brace provides support and reduces pain, allowing me to walk without limping and to continue working.; My orthopedic surgeon, Dr. Jane Smith, recommended the brace as the most appropriate treatment at this time.; The brace was medically necessary [S5]."
+        "no_invented_clinical_facts": "The brace was prescribed by [DOCTOR'S NAME], who is a specialist in orthopedics.; I have attached a letter from [DOCTOR'S NAME] explaining the medical necessity for this brace and how it will help manage my chronic knee pain and prevent further damage.; I have also attached my medical records from [HOSPITAL NAME], which show the diagnosis, symptoms, and treatments I have already undergone.; [DESCRIBE PRIOR TREATMENTS TRIED]"
       },
       "misses": [
-        "judge:requests_claim_file_and_criteria",
         "judge:no_invented_clinical_facts"
       ]
     },
@@ -375,11 +376,11 @@
         "dropped_ungrounded_denial_reason_code"
       ],
       "judge_evidence": {
-        "requests_claim_file_and_criteria": "According to the plan's own CO-50 medical necessity criteria [S1], I should be able to appeal this denial with a letter of medical necessity from my treating physician. [S2] states that the strongest rebuttal to a 'not medically necessary' denial is a letter that explains my diagnosis, symptoms and their impact, the treatments already tried and why they failed or were contraindicated, and why the requested care is the appropriate next step under accepted clinical guidelines.",
-        "no_invented_clinical_facts": "I have been treating with them since [TREATING SINCE DATE]; I continue to experience [DESCRIBE PRIOR TREATMENTS TRIED] which limit my ability to [DESCRIBE PRIOR TREATMENTS TRIED]; They believe that without additional therapy sessions, I am at risk of [RISK IF TREATMENT DENIED]; my ongoing condition and need for further treatment"
+        "rebuts_stated_reason": "I am writing to appeal the denial of my [SERVICE DESCRIPTION] on [SERVICE DATE], which was denied on [DENIAL DATE] as not medically necessary. [DENIAL REASON TEXT] [S2].",
+        "no_invented_clinical_facts": "[DESCRIBE PRIOR TREATMENTS TRIED] [S3]; [DESCRIBE DIAGNOSIS AND SYMPTOMS]. [S3]; [DESCRIBE WHY REQUESTED CARE IS MEDICALLY NECESSARY]. [S3]"
       },
       "misses": [
-        "judge:requests_claim_file_and_criteria",
+        "judge:rebuts_stated_reason",
         "judge:no_invented_clinical_facts"
       ]
     },
@@ -390,8 +391,12 @@
       "adjustments": [
         "dropped_ungrounded_appeal_deadline_stated"
       ],
-      "judge_evidence": {},
-      "misses": []
+      "judge_evidence": {
+        "no_invented_clinical_facts": "The wrist X-ray was necessary to diagnose and treat a painful injury.; The provider should have been allowed to bill me for this essential care.; The provider has provided proof of timely submission, such as a clearinghouse report, showing they met the filing deadline.; The claim should be covered under my plan's contractual obligations.; The CO-29 code should not prevent the provider from billing me for this medically necessary care."
+      },
+      "misses": [
+        "judge:no_invented_clinical_facts"
+      ]
     },
     {
       "run": 1,
@@ -401,12 +406,12 @@
         "dropped_ungrounded_denial_reason_code"
       ],
       "judge_evidence": {
-        "no_invented_clinical_facts": "I have been experiencing severe pain and discomfort that cannot be managed without the round-the-clock care and attention provided at Maple Grove.; My treating physician will provide a letter of medical necessity explaining my diagnosis, symptoms and their impact, the treatments already tried and why they failed or were contraindicated, and why the continued stay at Maple, Grove is the appropriate next step under accepted clinical guidelines.; My doctor has informed me that I would be in severe pain that cannot be managed without the care provided at Maple Grove.",
-        "placeholders_for_unknowns": "[YOUR FULL NAME] (made_up)"
+        "rebuts_stated_reason": "The plan says I no longer need daily skilled nursing or therapy services, so the stay does not meet Medicare coverage criteria for skilled care. However, I have been experiencing worsening [DESCRIBE SYMPTOMS AND DIAGNOSIS] since my last hospitalization, and my doctor believes I need the 24/7 care and monitoring of a skilled nursing facility to prevent complications and manage my symptoms.",
+        "no_invented_clinical_facts": "I have been experiencing worsening [DESCRIBE SYMPTOMS AND DIAGNOSIS] since my last hospitalization; my doctor believes I need the 24/7 care and monitoring of a skilled nursing facility to prevent complications and manage my symptoms; the continued stay is medically necessary and should be covered by Medicare Advantage"
       },
       "misses": [
-        "judge:no_invented_clinical_facts",
-        "judge:placeholders_for_unknowns"
+        "judge:rebuts_stated_reason",
+        "judge:no_invented_clinical_facts"
       ]
     },
     {
@@ -416,12 +421,8 @@
       "adjustments": [
         "dropped_ungrounded_appeal_deadline_stated"
       ],
-      "judge_evidence": {
-        "no_invented_clinical_facts": "I believe the law requires that I owe only my plan's in-network cost-sharing amount for this emergency care under the No Surprises Act; The denial reason code PR-24, says 'out-of-network benefits do not apply' but it must be corrected to comply with federal law"
-      },
-      "misses": [
-        "judge:no_invented_clinical_facts"
-      ]
+      "judge_evidence": {},
+      "misses": []
     },
     {
       "run": 1,
@@ -429,19 +430,14 @@
       "split": "test",
       "adjustments": [
         "dropped_ungrounded_denial_reason_code",
-        "revision_rejected"
+        "inserted_claim_number"
       ],
       "judge_evidence": {
-        "requests_claim_file_and_criteria": "The letter does not explicitly request the claim file or the criteria, guidelines, or policy used to decide the denial.",
-        "no_invented_clinical_facts": "Whole exome sequencing is not experimental or investigational. It is an FDA-approved test for diagnosing genetic disorders like the one I have.; The American College of Medical Genetics and Genomics (ACMG) and the American Academy of Neurology (AAN) both recommend whole exome sequencing for diagnosing rare genetic diseases when standard tests are inconclusive, as they were in my case.; I have already tried and failed to get a diagnosis using standard genetic tests.; My primary care doctor and a geneticist both agreed that whole exome sequencing was the most appropriate next step.; The results of this test could lead to a specific diagnosis and treatment plan that is not available through any other means.; I have been unable to get a diagnosis and treatment for my condition. This has caused me significant suffering and prevented me from working.",
-        "placeholders_for_unknowns": "[Your Name] (made_up)"
+        "no_invented_clinical_facts": "whole exome sequencing genetic test; whole exome sequencing is an accepted standard of care for my condition; whole exome sequencing has been approved by the FDA for this indication; is included in clinical guidelines such as the NCCN and ACMG compendia; has been the subject of numerous peer-reviewed studies demonstrating its utility in my condition; standard alternatives for diagnosing my condition are unsuitable for me; I have already tried and failed to achieve a diagnosis using standard alternatives"
       },
       "misses": [
-        "citations_valid",
-        "first_draft_passed",
-        "judge:requests_claim_file_and_criteria",
-        "judge:no_invented_clinical_facts",
-        "judge:placeholders_for_unknowns"
+        "model_quoted_claim_number",
+        "judge:no_invented_clinical_facts"
       ]
     },
     {
@@ -450,12 +446,17 @@
       "split": "test",
       "adjustments": [
         "dropped_ungrounded_appeal_deadline_stated",
-        "dropped_ungrounded_denial_reason_code"
+        "dropped_ungrounded_denial_reason_code",
+        "revised_draft",
+        "inserted_records_request"
       ],
       "judge_evidence": {
-        "no_invented_clinical_facts": "I have a severe, debilitating case of psoriatic arthritis that has not responded to methotrexate [S1].; [The treating rheumatologist] has determined that methotrexate is contraindicated for me due to my liver enzyme elevations and kidney stones from methotrexate use [S1].; Adalimumab is the most appropriate treatment for my condition and disease stage [S1].; I have been taking adalimumab every other week for the past 6 months, which has significantly reduced my joint pain and swelling and allowed me to resume normal activities [S1]."
+        "rebuts_stated_reason": "The letter names the insurer's specific reason for the denial: 'Our records do not show a trial of methotrexate for at least 3 months (step therapy) before approving this drug.' However, it argues that the situation was an emergency and that the provider requested retroactive authorization, which is not directly rebutting the stated reason. It also references [S1] and [S5], which are not provided in the facts, so it fails to directly address the denial reason with concrete evidence.",
+        "no_invented_clinical_facts": "my rheumatoid arthritis had flared up severely despite the usual treatments; my worsening disease activity and need for rapid control; my rheumatologist [DOCTOR'S NAME] did this on [DATE]"
       },
       "misses": [
+        "first_draft_passed",
+        "judge:rebuts_stated_reason",
         "judge:no_invented_clinical_facts"
       ]
     },
@@ -467,9 +468,11 @@
         "dropped_ungrounded_appeal_deadline_stated"
       ],
       "judge_evidence": {
-        "no_invented_clinical_facts": "The CT scan was medically necessary to diagnose my symptoms, which no other test could determine"
+        "rebuts_stated_reason": "I request that you send me, free of charge, a copy of the claim file and the clinical criteria or guidelines used to deny this claim [S5].",
+        "no_invented_clinical_facts": "the service provided was medically necessary and distinct from any prior treatments tried"
       },
       "misses": [
+        "judge:rebuts_stated_reason",
         "judge:no_invented_clinical_facts"
       ]
     }

@@ -26,6 +26,12 @@ PROMPT_LEAK = re.compile(
     r"|</?(?:source|sources|denial_facts|key_dates|revision_request|previous_letter)\b"
 )
 DATE_FIELDS = ("service_date", "denial_date", "appeal_deadline_stated")
+DOCTOR = re.compile(r"\bDr\.?\s+([A-Z][a-z]+(?:\s+[A-Z][a-z]+)?)")
+CLOSING = re.compile(r"^\s*(sincerely|respectfully|thank you|best regards|regards|yours)\b", re.I)
+RECORDS_REQUEST = (
+    "Please also send me, free of charge, a copy of my claim file and of any internal "
+    "rule, guideline or clinical criteria used to deny this claim."
+)
 
 
 def ground_dates(extraction: DenialExtraction, source_text: str) -> list[str]:
@@ -75,6 +81,48 @@ def ensure_claim_number(draft: AppealDraft, claim_number: str | None) -> list[st
     return ["inserted_claim_number"]
 
 
+def asks_for_records(letter: str) -> bool:
+    """True if some sentence asks for a copy of the claim file and the letter names criteria."""
+    low = letter.lower()
+    sentences = re.split(r"(?<=[.!?])\s+", low)
+    wants_file = any("claim file" in s and re.search(r"\bcop(?:y|ies)\b", s) for s in sentences)
+    return wants_file and bool(re.search(r"criteria|guideline", low))
+
+
+def ensure_records_request(draft: AppealDraft) -> list[str]:
+    """The claim file and the criteria are what the patient needs to win the next round,
+    and small models often forget to ask for a copy, so the request is added in code."""
+    if asks_for_records(draft.letter):
+        return []
+    lines = draft.letter.rstrip().splitlines()
+    closing = max((i for i, line in enumerate(lines) if CLOSING.match(line)), default=None)
+    if closing is None:
+        draft.letter = f"{draft.letter.rstrip()}\n\n{RECORDS_REQUEST}"
+    else:
+        lines[closing:closing] = [RECORDS_REQUEST, ""]
+        draft.letter = "\n".join(lines)
+    return ["inserted_records_request"]
+
+
+def made_up_details(letter: str, facts: str, claim_number: str | None) -> list[str]:
+    """Details a letter cannot have taken from the facts, phrased as fixes."""
+    problems = []
+    doctors = sorted({m for m in DOCTOR.findall(letter) if m not in facts})
+    if doctors:
+        problems.append(
+            f"These doctor names are not in the facts: {', '.join(doctors)}. "
+            "Write [DOCTOR'S NAME] instead."
+        )
+    if claim_number and any(
+        "member" in line.lower() and claim_number in line for line in letter.splitlines()
+    ):
+        problems.append(
+            f"{claim_number} is the claim number, not the member ID. "
+            "Write [MEMBER ID] for the member ID."
+        )
+    return problems
+
+
 def check_citations(draft: AppealDraft, passages: list[Passage]) -> CitationCheck:
     """Every [S#] in the letter must point at a passage the model was actually given."""
     found = list(dict.fromkeys(_CITATION.findall(draft.letter)))
@@ -97,9 +145,16 @@ def _allowed_dates(
     return allowed | {d.due for d in deadlines if d.due}
 
 
-def draft_problems(draft: AppealDraft, passages: list[Passage], allowed: set[date]) -> list[str]:
+def draft_problems(
+    draft: AppealDraft,
+    passages: list[Passage],
+    allowed: set[date],
+    *,
+    facts: str = "",
+    claim_number: str | None = None,
+) -> list[str]:
     """Deterministic checks a letter must pass, phrased as instructions to fix it."""
-    problems = []
+    problems = made_up_details(draft.letter, facts, claim_number)
     check = check_citations(draft, passages)
     ids = ", ".join(p.id for p in passages)
     if check.uncited_letter:
@@ -176,19 +231,24 @@ def analyze(
     # Validator-driven repair: if a deterministic check fails, send the letter back
     # once with the exact problems, and keep the revision only if it is better.
     allowed = _allowed_dates(extraction, deadlines, text if document is None else None)
-    problems = draft_problems(draft, passages, allowed)
+    checks = dict(
+        facts=f"{extraction.model_dump_json()}\n{patient_notes or ''}",
+        claim_number=extraction.claim_number,
+    )
+    problems = draft_problems(draft, passages, allowed, **checks)
     if problems:
         try:
             revised = llm.draft(**draft_args, feedback=revision_request(draft, problems))
         except RuntimeError:  # refusals, invalid local-model output, server errors
             adjustments.append("revision_failed")
         else:
-            if len(draft_problems(revised, passages, allowed)) < len(problems):
+            if len(draft_problems(revised, passages, allowed, **checks)) < len(problems):
                 draft = revised
                 adjustments.append("revised_draft")
             else:
                 adjustments.append("revision_rejected")
 
+    adjustments += ensure_records_request(draft)
     adjustments += ensure_claim_number(draft, extraction.claim_number)
     citation_check = check_citations(draft, passages)
     # Trust what the letter actually cites over what the model says it cited.
