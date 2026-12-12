@@ -29,9 +29,7 @@ def extraction() -> DenialExtraction:
 
 
 def grade(**fails: str) -> LetterGrade:
-    verdicts = {
-        c: {"evidence": fails.get(c, "ok"), "passed": c not in fails} for c in CRITERIA[:3]
-    }
+    verdicts = {c: {"evidence": fails.get(c, "ok"), "passed": c not in fails} for c in CRITERIA[:3]}
     claim = fails.get("no_invented_clinical_facts")
     detail = fails.get("placeholders_for_unknowns")
     return LetterGrade(
