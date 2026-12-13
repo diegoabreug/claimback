@@ -217,12 +217,33 @@ Judge pass rates on the full suite, one run each, before → after:
 
 **Invented clinical facts are not fixed.** I tried a much stricter prompt that listed everything the model may not state (symptoms, severity, treatments tried, test results) and asked for one placeholder for the medical history instead. Hermes still invented facts in about half of its letters, and with the medical argument now a placeholder, its rebuttals became generic ("I believe this decision was made in error"). The judge also counted some of those placeholders as invented facts, even though its rubric says to skip placeholders. I reverted that prompt. The rebuttal drop in the table comes from 4 letters, all medical-necessity denials whose argument depends on medical history the model doesn't have. I measured one run, so part of the drop may be run-to-run noise. Grounding the clinical content needs more than prompting: for example, ask the patient for their history up front, or remove any clinical sentence that the facts don't support.
 
+### Retrieval: recall@k on labelled queries
+
+The letter is only as good as the sources the drafter is given, so retrieval is scored on its own. [`evals/retrieval_gold.json`](evals/retrieval_gold.json) gives, for each of the 16 eval letters, the extraction fields the retriever reads (written by hand, as a perfect extractor would) and the knowledge-base sections a good appeal needs, labelled before looking at the retriever's output. The label rule:
+
+- the strategy section for the denial category;
+- the section for the reason code, when the knowledge base has one;
+- the appeal-process section for the plan type;
+- expedited appeals, when the case is urgent;
+- the No Surprises Act sections, for surprise bills.
+
+Sections every letter can use (the claim-file right, what to put in a letter) are left out, so the score rewards finding what is specific to the case.
+
+| Metric | dev (6) | held-out (10) | all (16) |
+|---|---|---|---|
+| recall@3 | 82% | 81% | 81% |
+| recall@6 (what the drafter sees) | 96% | 92% | 93% |
+| MRR | 1.00 | 0.95 | 0.97 |
+
+Every eval run prints these numbers, including the offline run in CI, and [a test](tests/test_retrieval_eval.py) fails the build if recall@6 or MRR drops. BM25 is deterministic, so any drop comes from a code or knowledge-base change. The remaining misses are the "Disputing a surprise bill" section on both surprise-bill letters, and the letter-of-medical-necessity section on two letters whose wording doesn't mention medical necessity.
+
 ### What the eval caught
 
 Each of these was found by the eval, fixed, and then measured again:
 
 | Problem | Fix | Result |
 |---|---|---|
+| On 6 of 10 employer and Marketplace letters, retrieval missed the section that sets the 180-day appeal deadline: the query terms for the plan type said "external review", which outranked it, so the letter had no source for its most important deadline. | Add "deadline 180 days" to the employer and Marketplace query terms ([`retrieve.py`](claimback/retrieve.py)). Tuned on dev only, then checked once on held-out. | recall@6 81% → 96% on dev, 83% → 92% on held-out |
 | Hermes put the wrong denial category on 50% of held-out letters (and called "not medically necessary" `not_covered` on dev), so the wrong appeal guidance was retrieved. | Define every category in the extraction prompt, from what each reason code means. Tuned on dev only, then checked once on held-out. | Category 50% → 100% on held-out; dev citations 83% → 100%, because the MRI letter now gets the right sources |
 | The category fix listed example reason codes, and Hermes started inventing a code for letters that have none (held-out reason code 90% → 60%). | A deterministic check that drops any reason code not written in the letter ([`ground_codes`](claimback/pipeline.py)), the same rule already used for dates. | Reason code 100% on both splits; held-out extraction 94% → 98% |
 | The redactor missed 3 of 9 patient names on held-out letters ("Employee:" labels, a bilingual "Paciente / Patient:" label, a greeting), and on two-column EOB lines it erased the column next to the name instead of checking it. | More name labels, bilingual labels, greetings, street addresses, account numbers and portal links, with [property-based tests](tests/test_redact.py) that generate thousands of identifiers and check each is removed, claim facts survive and redaction is idempotent. | Names redacted on held-out letters 67% → 100% |

@@ -34,8 +34,15 @@ _CATEGORY_TERMS: dict[DenialCategory, str] = {
 }
 
 _PLAN_TERMS: dict[PlanType, str] = {
-    PlanType.EMPLOYER: "employer job-based erisa internal appeal external review",
-    PlanType.ACA_MARKETPLACE: "marketplace individual internal appeal external review",
+    # "deadline 180 days" reaches the section that sets the appeal deadline; without it,
+    # "external review" outranked it and the letter lost its source for the deadline.
+    PlanType.EMPLOYER: (
+        "employer group health plan job-based erisa internal appeal deadline 180 days "
+        "external review"
+    ),
+    PlanType.ACA_MARKETPLACE: (
+        "marketplace individual plan internal appeal deadline 180 days external review"
+    ),
     PlanType.MEDICARE_ADVANTAGE: "medicare advantage reconsideration",
     PlanType.MEDICAID: "medicaid fair hearing",
     PlanType.UNKNOWN: "internal appeal",

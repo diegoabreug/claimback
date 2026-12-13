@@ -100,6 +100,54 @@ def name_redacted(source_text: str, patient_name: str) -> bool:
     return patient_name.lower() not in redact(source_text)[0].lower()
 
 
+RETRIEVAL_KS = (1, 3, 6)  # the drafter is given the top 6 passages
+
+
+def recall_at_k(ranked: list[str], relevant: list[str], k: int) -> float:
+    """Share of the relevant sections that appear in the top k."""
+    return len(set(ranked[:k]) & set(relevant)) / len(relevant)
+
+
+def reciprocal_rank(ranked: list[str], relevant: list[str]) -> float:
+    """1 / rank of the first relevant section, or 0 if none is retrieved."""
+    return next((1 / i for i, sid in enumerate(ranked, start=1) if sid in relevant), 0.0)
+
+
+def evaluate_retrieval(retriever: Any, cases: list[dict[str, Any]]) -> dict[str, Any]:
+    """Recall@k and MRR of `retriever.for_denial` on hand-labelled queries, per split.
+
+    Each case gives the extraction fields the retriever reads and the sections
+    (`file#heading`) a good appeal for that letter needs.
+    """
+    rows = []
+    top = max(RETRIEVAL_KS)
+    for case in cases:
+        extraction = DenialExtraction.model_validate(case["query"])
+        passages = retriever.for_denial(extraction, k=len(retriever.chunks))
+        ranked = [f"{p.source}#{p.heading}" for p in passages]
+        relevant = case["relevant"]
+        recalls = {f"recall@{k}": round(recall_at_k(ranked, relevant, k), 3) for k in RETRIEVAL_KS}
+        rows.append(
+            {
+                "file": case["file"],
+                "split": case["split"],
+                **recalls,
+                "mrr": round(reciprocal_rank(ranked, relevant), 3),
+                "missed": [s for s in relevant if s not in ranked[:top]],
+            }
+        )
+    metrics = [f"recall@{k}" for k in RETRIEVAL_KS] + ["mrr"]
+    splits = {}
+    for split in ("dev", "test", "all"):
+        sel = [r for r in rows if split == "all" or r["split"] == split]
+        if sel:
+            splits[split] = {
+                "cases": len(sel),
+                **{m: round(sum(r[m] for r in sel) / len(sel), 3) for m in metrics},
+            }
+    return {"splits": splits, "per_case": rows}
+
+
 def summarize(rows: list[dict[str, bool]]) -> dict[str, float]:
     """Pass rate per check, over the cases where the check applies.
 

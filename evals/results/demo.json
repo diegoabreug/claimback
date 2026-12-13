@@ -3,8 +3,10 @@
   "model": "demo",
   "cases": 16,
   "runs": 1,
-  "seconds": 0.0,
+  "seconds": 0.1,
   "errors": 0,
+  "judge": null,
+  "judge_errors": 0,
   "splits": {
     "dev": {
       "cases": 6,
@@ -31,7 +33,8 @@
         "no_name_leak": 1.0,
         "no_prompt_leak": 1.0,
         "quotes_claim_number": 1.0
-      }
+      },
+      "judge": {}
     },
     "test": {
       "cases": 10,
@@ -58,7 +61,8 @@
         "no_name_leak": 1.0,
         "no_prompt_leak": 1.0,
         "quotes_claim_number": 1.0
-      }
+      },
+      "judge": {}
     },
     "all": {
       "cases": 16,
@@ -85,8 +89,188 @@
         "no_name_leak": 1.0,
         "no_prompt_leak": 1.0,
         "quotes_claim_number": 1.0
-      }
+      },
+      "judge": {}
     }
+  },
+  "retrieval": {
+    "splits": {
+      "dev": {
+        "cases": 6,
+        "recall@1": 0.292,
+        "recall@3": 0.82,
+        "recall@6": 0.958,
+        "mrr": 1.0
+      },
+      "test": {
+        "cases": 10,
+        "recall@1": 0.291,
+        "recall@3": 0.808,
+        "recall@6": 0.917,
+        "mrr": 0.95
+      },
+      "all": {
+        "cases": 16,
+        "recall@1": 0.291,
+        "recall@3": 0.813,
+        "recall@6": 0.932,
+        "mrr": 0.969
+      }
+    },
+    "per_case": [
+      {
+        "file": "medical-necessity-mri.txt",
+        "split": "dev",
+        "recall@1": 0.25,
+        "recall@3": 0.75,
+        "recall@6": 1.0,
+        "mrr": 1.0,
+        "missed": []
+      },
+      {
+        "file": "prior-auth-inpatient-rehab.txt",
+        "split": "dev",
+        "recall@1": 0.25,
+        "recall@3": 0.75,
+        "recall@6": 1.0,
+        "mrr": 1.0,
+        "missed": []
+      },
+      {
+        "file": "out-of-network-emergency.txt",
+        "split": "dev",
+        "recall@1": 0.25,
+        "recall@3": 0.75,
+        "recall@6": 0.75,
+        "mrr": 1.0,
+        "missed": [
+          "no-surprises-act.md#Disputing a surprise bill"
+        ]
+      },
+      {
+        "file": "experimental-therapy.txt",
+        "split": "dev",
+        "recall@1": 0.333,
+        "recall@3": 1.0,
+        "recall@6": 1.0,
+        "mrr": 1.0,
+        "missed": []
+      },
+      {
+        "file": "medicaid-not-covered.txt",
+        "split": "dev",
+        "recall@1": 0.333,
+        "recall@3": 1.0,
+        "recall@6": 1.0,
+        "mrr": 1.0,
+        "missed": []
+      },
+      {
+        "file": "coding-error-eob.txt",
+        "split": "dev",
+        "recall@1": 0.333,
+        "recall@3": 0.667,
+        "recall@6": 1.0,
+        "mrr": 1.0,
+        "missed": []
+      },
+      {
+        "file": "held-out/ocr-scan-sleep-study.txt",
+        "split": "test",
+        "recall@1": 0.25,
+        "recall@3": 0.75,
+        "recall@6": 1.0,
+        "mrr": 1.0,
+        "missed": []
+      },
+      {
+        "file": "held-out/eob-table-biopsy.txt",
+        "split": "test",
+        "recall@1": 0.333,
+        "recall@3": 1.0,
+        "recall@6": 1.0,
+        "mrr": 1.0,
+        "missed": []
+      },
+      {
+        "file": "held-out/multi-claim-knee-brace.txt",
+        "split": "test",
+        "recall@1": 0.333,
+        "recall@3": 1.0,
+        "recall@6": 1.0,
+        "mrr": 1.0,
+        "missed": []
+      },
+      {
+        "file": "held-out/missing-fields-physical-therapy.txt",
+        "split": "test",
+        "recall@1": 0.0,
+        "recall@3": 1.0,
+        "recall@6": 1.0,
+        "mrr": 0.5,
+        "missed": []
+      },
+      {
+        "file": "held-out/timely-filing-urgent-care.txt",
+        "split": "test",
+        "recall@1": 0.333,
+        "recall@3": 0.667,
+        "recall@6": 1.0,
+        "mrr": 1.0,
+        "missed": []
+      },
+      {
+        "file": "held-out/ma-skilled-nursing-expedited.txt",
+        "split": "test",
+        "recall@1": 0.25,
+        "recall@3": 0.5,
+        "recall@6": 0.75,
+        "mrr": 1.0,
+        "missed": [
+          "denial-strategies.md#Using a letter of medical necessity"
+        ]
+      },
+      {
+        "file": "held-out/bilingual-surprise-anesthesia.txt",
+        "split": "test",
+        "recall@1": 0.25,
+        "recall@3": 0.5,
+        "recall@6": 0.75,
+        "mrr": 1.0,
+        "missed": [
+          "no-surprises-act.md#Disputing a surprise bill"
+        ]
+      },
+      {
+        "file": "held-out/portal-message-genetic-test.txt",
+        "split": "test",
+        "recall@1": 0.333,
+        "recall@3": 1.0,
+        "recall@6": 1.0,
+        "mrr": 1.0,
+        "missed": []
+      },
+      {
+        "file": "held-out/medicaid-step-therapy-drug.txt",
+        "split": "test",
+        "recall@1": 0.333,
+        "recall@3": 0.667,
+        "recall@6": 0.667,
+        "mrr": 1.0,
+        "missed": [
+          "denial-strategies.md#Using a letter of medical necessity"
+        ]
+      },
+      {
+        "file": "held-out/uppercase-duplicate-ct.txt",
+        "split": "test",
+        "recall@1": 0.5,
+        "recall@3": 1.0,
+        "recall@6": 1.0,
+        "mrr": 1.0,
+        "missed": []
+      }
+    ]
   },
   "per_run": [
     {
@@ -115,7 +299,8 @@
           "no_name_leak": 1.0,
           "no_prompt_leak": 1.0,
           "quotes_claim_number": 1.0
-        }
+        },
+        "judge": {}
       },
       "test": {
         "cases": 10,
@@ -142,7 +327,8 @@
           "no_name_leak": 1.0,
           "no_prompt_leak": 1.0,
           "quotes_claim_number": 1.0
-        }
+        },
+        "judge": {}
       },
       "all": {
         "cases": 16,
@@ -169,7 +355,8 @@
           "no_name_leak": 1.0,
           "no_prompt_leak": 1.0,
           "quotes_claim_number": 1.0
-        }
+        },
+        "judge": {}
       }
     }
   ],
@@ -178,109 +365,110 @@
       "run": 1,
       "file": "medical-necessity-mri.txt",
       "split": "dev",
-      "misses": [],
-      "adjustments": []
+      "adjustments": [],
+      "misses": []
     },
     {
       "run": 1,
       "file": "prior-auth-inpatient-rehab.txt",
       "split": "dev",
-      "misses": [],
-      "adjustments": []
+      "adjustments": [],
+      "misses": []
     },
     {
       "run": 1,
       "file": "out-of-network-emergency.txt",
       "split": "dev",
-      "misses": [],
-      "adjustments": []
+      "adjustments": [],
+      "misses": []
     },
     {
       "run": 1,
       "file": "experimental-therapy.txt",
       "split": "dev",
+      "adjustments": [],
       "misses": [
         "appeal_deadline_stated"
-      ],
-      "adjustments": []
+      ]
     },
     {
       "run": 1,
       "file": "medicaid-not-covered.txt",
       "split": "dev",
-      "misses": [
-        "denial_date"
-      ],
       "adjustments": [
         "dropped_ungrounded_denial_date"
+      ],
+      "misses": [
+        "denial_date"
       ]
     },
     {
       "run": 1,
       "file": "coding-error-eob.txt",
       "split": "dev",
+      "adjustments": [],
       "misses": [
         "denial_date"
-      ],
-      "adjustments": []
+      ]
     },
     {
       "run": 1,
       "file": "held-out/ocr-scan-sleep-study.txt",
       "split": "test",
+      "adjustments": [],
       "misses": [
         "plan_type",
         "claim_number",
         "billed_amount"
-      ],
-      "adjustments": []
+      ]
     },
     {
       "run": 1,
       "file": "held-out/eob-table-biopsy.txt",
       "split": "test",
+      "adjustments": [],
       "misses": [
         "service_date",
         "billed_amount"
-      ],
-      "adjustments": []
+      ]
     },
     {
       "run": 1,
       "file": "held-out/multi-claim-knee-brace.txt",
       "split": "test",
+      "adjustments": [],
       "misses": [
         "claim_number",
         "denial_date",
         "service_date",
         "billed_amount"
-      ],
-      "adjustments": []
+      ]
     },
     {
       "run": 1,
       "file": "held-out/missing-fields-physical-therapy.txt",
       "split": "test",
+      "adjustments": [],
       "misses": [
         "denial_date"
-      ],
-      "adjustments": []
+      ]
     },
     {
       "run": 1,
       "file": "held-out/timely-filing-urgent-care.txt",
       "split": "test",
+      "adjustments": [],
       "misses": [
         "insurer",
         "denial_date",
         "is_urgent"
-      ],
-      "adjustments": []
+      ]
     },
     {
       "run": 1,
       "file": "held-out/ma-skilled-nursing-expedited.txt",
       "split": "test",
+      "adjustments": [],
       "misses": [
         "insurer",
         "plan_type",
@@ -288,50 +476,49 @@
         "service_date",
         "appeal_deadline_stated",
         "is_urgent"
-      ],
-      "adjustments": []
+      ]
     },
     {
       "run": 1,
       "file": "held-out/bilingual-surprise-anesthesia.txt",
       "split": "test",
+      "adjustments": [],
       "misses": [
         "denial_date"
-      ],
-      "adjustments": []
+      ]
     },
     {
       "run": 1,
       "file": "held-out/portal-message-genetic-test.txt",
       "split": "test",
+      "adjustments": [],
       "misses": [
         "claim_number",
         "denial_date",
         "service_date",
         "appeal_deadline_stated"
-      ],
-      "adjustments": []
+      ]
     },
     {
       "run": 1,
       "file": "held-out/medicaid-step-therapy-drug.txt",
       "split": "test",
+      "adjustments": [],
       "misses": [
         "claim_number"
-      ],
-      "adjustments": []
+      ]
     },
     {
       "run": 1,
       "file": "held-out/uppercase-duplicate-ct.txt",
       "split": "test",
+      "adjustments": [
+        "dropped_ungrounded_denial_date"
+      ],
       "misses": [
         "plan_type",
         "denial_date",
         "service_date"
-      ],
-      "adjustments": [
-        "dropped_ungrounded_denial_date"
       ]
     }
   ]

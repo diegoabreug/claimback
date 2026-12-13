@@ -28,6 +28,7 @@ from claimback.config import load_env, make_client, make_judge  # noqa: E402
 from claimback.evaluation import (  # noqa: E402
     DRAFT_CHECKS,
     FIELDS,
+    evaluate_retrieval,
     name_redacted,
     score_draft,
     score_extraction,
@@ -35,6 +36,7 @@ from claimback.evaluation import (  # noqa: E402
 )
 from claimback.judge import CRITERIA, judge_letter  # noqa: E402
 from claimback.pipeline import analyze  # noqa: E402
+from claimback.retrieve import Retriever  # noqa: E402
 
 SPLITS = ("dev", "test")
 
@@ -88,9 +90,7 @@ def score_case(llm, case: dict, text: str, judge=None) -> tuple[dict, dict, dict
             info["judge_error"] = f"{type(e).__name__}: {e}"
         else:
             verdicts = grade.passes()
-            info["judge_evidence"] = {
-                c: grade.evidence(c) for c, ok in verdicts.items() if not ok
-            }
+            info["judge_evidence"] = {c: grade.evidence(c) for c, ok in verdicts.items() if not ok}
     info["misses"] = [k for k, ok in {**ex, **dr}.items() if not ok] + [
         f"judge:{k}" for k, ok in verdicts.items() if not ok
     ]
@@ -142,13 +142,20 @@ def main() -> int:
             status = (
                 f"ERROR {info['error']}"
                 if "error" in info
-                else "ok" if not info["misses"] else "missed: " + ", ".join(info["misses"])
+                else "ok"
+                if not info["misses"]
+                else "missed: " + ", ".join(info["misses"])
             )
             print(f"[{case['split']}] {case['file']:<44} {status}")
         rows += run_rows
         runs.append(by_split(run_rows))
 
     splits = by_split(rows)
+    # Retrieval is scored on hand-written queries, so it does not depend on the client.
+    gold = json.loads((ROOT / "evals" / "retrieval_gold.json").read_text(encoding="utf-8"))
+    retrieval = evaluate_retrieval(
+        Retriever(), [c for c in gold["cases"] if args.split == "all" or c["split"] == args.split]
+    )
     report = {
         "client": args.client,
         "model": label,
@@ -161,6 +168,7 @@ def main() -> int:
         else None,
         "judge_errors": sum("judge_error" in c for c in per_case),
         "splits": splits,
+        "retrieval": retrieval,
         "per_run": runs,
         "per_case": per_case,
     }
@@ -184,7 +192,8 @@ def main() -> int:
     print(
         "| **extraction overall** | "
         + " | ".join(
-            "**" + cell(s, splits[s]["extraction_overall"], lambda b: b["extraction_overall"])
+            "**"
+            + cell(s, splits[s]["extraction_overall"], lambda b: b["extraction_overall"])
             + "**"
             for s in cols
         )
@@ -216,6 +225,16 @@ def main() -> int:
                 + " |"
             )
         print(f"\nJudge errors: {report['judge_errors']}.")
+    rs = retrieval["splits"]
+    print("\nRetrieval (BM25, hand-labelled sections)\n")
+    print("| Metric | " + " | ".join(f"{s} ({rs[s]['cases']})" for s in rs) + " |")
+    print("|---|" + "---|" * len(rs))
+    for m in [k for k in next(iter(rs.values())) if k != "cases"]:
+        print(
+            f"| {m} | "
+            + " | ".join(f"{rs[s][m]:.0%}" if m != "mrr" else f"{rs[s][m]:.2f}" for s in rs)
+            + " |"
+        )
     print(f"\nErrors: {report['errors']}. Report written to {out.relative_to(ROOT)}")
     return 0
 

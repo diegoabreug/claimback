@@ -1,0 +1,281 @@
+{
+  "description": "Hand-labelled retrieval queries for Retriever.for_denial. Each case is one eval letter (same files and splits as expected.json). `query` holds the extraction fields the retriever reads, written by hand from the letter as a perfect extractor would, so this measures retrieval alone, not extraction. `relevant` lists the knowledge-base sections (file#heading) a good appeal for that letter needs, labelled before looking at retriever output by one rule: the strategy section for the denial category, the section for the reason code when the knowledge base has one, the appeal-process section for the plan type, expedited appeals when the case is urgent, and No Surprises Act sections for surprise bills. Sections every letter can use (the claim-file right, what to include in a letter) are left out, so the score rewards finding what is specific to the case.",
+  "cases": [
+    {
+      "file": "medical-necessity-mri.txt",
+      "split": "dev",
+      "query": {
+        "plan_type": "employer",
+        "denial_category": "medical_necessity",
+        "denial_reason_code": "CO-50",
+        "denial_reason_text": "The requested imaging is not medically necessary because the records do not show six weeks of conservative therapy before imaging.",
+        "service_description": "MRI of the lumbar spine without contrast (CPT 72148)",
+        "is_urgent": false
+      },
+      "relevant": [
+        "denial-strategies.md#Medical necessity denials",
+        "denial-strategies.md#Using a letter of medical necessity",
+        "reason-codes.md#CO-50 medical necessity",
+        "appeal-rights.md#Internal appeal deadlines for job-based and Marketplace plans"
+      ]
+    },
+    {
+      "file": "prior-auth-inpatient-rehab.txt",
+      "split": "dev",
+      "query": {
+        "plan_type": "medicare_advantage",
+        "denial_category": "prior_authorization",
+        "denial_reason_code": "CO-197",
+        "denial_reason_text": "Prior authorization was not obtained for the inpatient rehabilitation admission, and the plan determined the member can continue therapy at a skilled nursing facility.",
+        "service_description": "Continued inpatient rehabilitation facility stay after hip replacement",
+        "is_urgent": true
+      },
+      "relevant": [
+        "denial-strategies.md#Prior authorization denials",
+        "reason-codes.md#CO-197 authorization absent",
+        "appeal-rights.md#Medicare Advantage reconsideration",
+        "appeal-rights.md#Expedited appeals for urgent care"
+      ]
+    },
+    {
+      "file": "out-of-network-emergency.txt",
+      "split": "dev",
+      "query": {
+        "plan_type": "aca_marketplace",
+        "denial_category": "out_of_network",
+        "denial_reason_code": null,
+        "denial_reason_text": "The provider is out-of-network for your plan. Services from out-of-network providers are not covered except as described in your plan documents.",
+        "service_description": "Emergency department visit, level 5, and CT scan of the abdomen",
+        "is_urgent": false
+      },
+      "relevant": [
+        "denial-strategies.md#Out-of-network and surprise billing denials",
+        "no-surprises-act.md#Emergency services and the No Surprises Act",
+        "no-surprises-act.md#Disputing a surprise bill",
+        "appeal-rights.md#Internal appeal deadlines for job-based and Marketplace plans"
+      ]
+    },
+    {
+      "file": "experimental-therapy.txt",
+      "split": "dev",
+      "query": {
+        "plan_type": "employer",
+        "denial_category": "experimental",
+        "denial_reason_code": null,
+        "denial_reason_text": "The requested treatment is considered experimental or investigational under the plan's medical policy and is excluded from coverage.",
+        "service_description": "Transcranial magnetic stimulation (TMS) therapy, 36 sessions, for treatment-resistant major depressive disorder",
+        "is_urgent": false
+      },
+      "relevant": [
+        "denial-strategies.md#Experimental or investigational denials",
+        "appeal-rights.md#Internal appeal deadlines for job-based and Marketplace plans",
+        "appeal-rights.md#Independent external review"
+      ]
+    },
+    {
+      "file": "medicaid-not-covered.txt",
+      "split": "dev",
+      "query": {
+        "plan_type": "medicaid",
+        "denial_category": "not_covered",
+        "denial_reason_code": "CO-96",
+        "denial_reason_text": "Continuous glucose monitors are not a covered benefit for members who do not use insulin.",
+        "service_description": "Continuous glucose monitor and sensors (3-month supply)",
+        "is_urgent": false
+      },
+      "relevant": [
+        "denial-strategies.md#Not-covered or benefit-exclusion denials",
+        "reason-codes.md#CO-96 and CO-109 not covered",
+        "appeal-rights.md#Medicaid managed care appeals and fair hearings"
+      ]
+    },
+    {
+      "file": "coding-error-eob.txt",
+      "split": "dev",
+      "query": {
+        "plan_type": "employer",
+        "denial_category": "coding_error",
+        "denial_reason_code": "CO-16",
+        "denial_reason_text": "Claim lacks information or has a billing error. The procedure code is missing a required modifier.",
+        "service_description": "Office visit with separate procedure (removal of skin lesion) on the same day",
+        "is_urgent": false
+      },
+      "relevant": [
+        "denial-strategies.md#Coding and billing error denials",
+        "reason-codes.md#CO-16 missing information",
+        "appeal-rights.md#Internal appeal deadlines for job-based and Marketplace plans"
+      ]
+    },
+    {
+      "file": "held-out/ocr-scan-sleep-study.txt",
+      "split": "test",
+      "query": {
+        "plan_type": "employer",
+        "denial_category": "medical_necessity",
+        "denial_reason_code": "CO-50",
+        "denial_reason_text": "Based on the information provided, the service is not medically necessary.",
+        "service_description": "Sleep study",
+        "is_urgent": false
+      },
+      "relevant": [
+        "denial-strategies.md#Medical necessity denials",
+        "denial-strategies.md#Using a letter of medical necessity",
+        "reason-codes.md#CO-50 medical necessity",
+        "appeal-rights.md#Internal appeal deadlines for job-based and Marketplace plans"
+      ]
+    },
+    {
+      "file": "held-out/eob-table-biopsy.txt",
+      "split": "test",
+      "query": {
+        "plan_type": "aca_marketplace",
+        "denial_category": "coding_error",
+        "denial_reason_code": "CO-4",
+        "denial_reason_text": "The procedure code is inconsistent with the modifier used, or a required modifier is missing.",
+        "service_description": "Biopsy, skin, single lesion (11102)",
+        "is_urgent": false
+      },
+      "relevant": [
+        "denial-strategies.md#Coding and billing error denials",
+        "reason-codes.md#CO-4 and CO-11 coding mismatches",
+        "appeal-rights.md#Internal appeal deadlines for job-based and Marketplace plans"
+      ]
+    },
+    {
+      "file": "held-out/multi-claim-knee-brace.txt",
+      "split": "test",
+      "query": {
+        "plan_type": "medicare_advantage",
+        "denial_category": "prior_authorization",
+        "denial_reason_code": "CO-197",
+        "denial_reason_text": "Your plan requires prior authorization for durable medical equipment over $500, and our records show none was requested.",
+        "service_description": "Custom-fitted knee brace (orthosis)",
+        "is_urgent": false
+      },
+      "relevant": [
+        "denial-strategies.md#Prior authorization denials",
+        "reason-codes.md#CO-197 authorization absent",
+        "appeal-rights.md#Medicare Advantage reconsideration"
+      ]
+    },
+    {
+      "file": "held-out/missing-fields-physical-therapy.txt",
+      "split": "test",
+      "query": {
+        "plan_type": "unknown",
+        "denial_category": "medical_necessity",
+        "denial_reason_code": null,
+        "denial_reason_text": "Based on the records we received, more visits are not medically necessary because you have met your therapy goals.",
+        "service_description": "Additional physical therapy visits after shoulder surgery",
+        "is_urgent": false
+      },
+      "relevant": [
+        "denial-strategies.md#Medical necessity denials",
+        "denial-strategies.md#Using a letter of medical necessity"
+      ]
+    },
+    {
+      "file": "held-out/timely-filing-urgent-care.txt",
+      "split": "test",
+      "query": {
+        "plan_type": "employer",
+        "denial_category": "timely_filing",
+        "denial_reason_code": "CO-29",
+        "denial_reason_text": "This claim was received after the plan's 90-day timely filing limit. Under your plan, the provider may not bill you for this amount.",
+        "service_description": "Urgent care visit with X-ray of the wrist",
+        "is_urgent": false
+      },
+      "relevant": [
+        "denial-strategies.md#Timely filing denials",
+        "reason-codes.md#CO-29 timely filing",
+        "appeal-rights.md#Internal appeal deadlines for job-based and Marketplace plans"
+      ]
+    },
+    {
+      "file": "held-out/ma-skilled-nursing-expedited.txt",
+      "split": "test",
+      "query": {
+        "plan_type": "medicare_advantage",
+        "denial_category": "medical_necessity",
+        "denial_reason_code": null,
+        "denial_reason_text": "Your doctor's notes show you no longer need daily skilled nursing or therapy services, so the stay does not meet Medicare coverage criteria for skilled care.",
+        "service_description": "Continued stay at a skilled nursing facility",
+        "is_urgent": true
+      },
+      "relevant": [
+        "denial-strategies.md#Medical necessity denials",
+        "denial-strategies.md#Using a letter of medical necessity",
+        "appeal-rights.md#Medicare Advantage reconsideration",
+        "appeal-rights.md#Expedited appeals for urgent care"
+      ]
+    },
+    {
+      "file": "held-out/bilingual-surprise-anesthesia.txt",
+      "split": "test",
+      "query": {
+        "plan_type": "aca_marketplace",
+        "denial_category": "out_of_network",
+        "denial_reason_code": "PR-242",
+        "denial_reason_text": "Services were provided by a non-participating provider. Out-of-network benefits do not apply to your plan.",
+        "service_description": "Anesthesia for laparoscopic gallbladder removal at an in-network hospital",
+        "is_urgent": false
+      },
+      "relevant": [
+        "denial-strategies.md#Out-of-network and surprise billing denials",
+        "no-surprises-act.md#Out-of-network providers at in-network facilities",
+        "no-surprises-act.md#Disputing a surprise bill",
+        "appeal-rights.md#Internal appeal deadlines for job-based and Marketplace plans"
+      ]
+    },
+    {
+      "file": "held-out/portal-message-genetic-test.txt",
+      "split": "test",
+      "query": {
+        "plan_type": "employer",
+        "denial_category": "experimental",
+        "denial_reason_code": null,
+        "denial_reason_text": "Your employer's group plan considers whole exome sequencing investigational for your diagnosis, so it is excluded under the plan's medical policy.",
+        "service_description": "Whole exome sequencing (genetic test)",
+        "is_urgent": false
+      },
+      "relevant": [
+        "denial-strategies.md#Experimental or investigational denials",
+        "appeal-rights.md#Internal appeal deadlines for job-based and Marketplace plans",
+        "appeal-rights.md#Independent external review"
+      ]
+    },
+    {
+      "file": "held-out/medicaid-step-therapy-drug.txt",
+      "split": "test",
+      "query": {
+        "plan_type": "medicaid",
+        "denial_category": "prior_authorization",
+        "denial_reason_code": null,
+        "denial_reason_text": "Prior authorization criteria were not met. The plan requires a trial of methotrexate for at least 3 months (step therapy) before approving this drug.",
+        "service_description": "Adalimumab",
+        "is_urgent": false
+      },
+      "relevant": [
+        "denial-strategies.md#Prior authorization denials",
+        "denial-strategies.md#Using a letter of medical necessity",
+        "appeal-rights.md#Medicaid managed care appeals and fair hearings"
+      ]
+    },
+    {
+      "file": "held-out/uppercase-duplicate-ct.txt",
+      "split": "test",
+      "query": {
+        "plan_type": "employer",
+        "denial_category": "other",
+        "denial_reason_code": "OA-18",
+        "denial_reason_text": "Exact duplicate claim/service. This service was already processed under another claim.",
+        "service_description": "CT scan, abdomen and pelvis with contrast",
+        "is_urgent": false
+      },
+      "relevant": [
+        "reason-codes.md#CO-18 duplicate claim",
+        "appeal-rights.md#Internal appeal deadlines for job-based and Marketplace plans"
+      ]
+    }
+  ]
+}
