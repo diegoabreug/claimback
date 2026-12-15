@@ -58,7 +58,10 @@ class HeuristicClient:
         media_type: str | None = None,
     ) -> DenialExtraction:
         if not text:
-            raise ValueError("Demo mode reads pasted text only. Set ANTHROPIC_API_KEY for files.")
+            raise ValueError(
+                "No text could be read from this file (a scan or photo?). Paste the text, "
+                "install OCR, or set ANTHROPIC_API_KEY to send the file to Claude."
+            )
         low = text.lower()
 
         plan = next((p for p, kws in _PLAN_RULES if any(k in low for k in kws)), PlanType.UNKNOWN)
@@ -122,7 +125,7 @@ class HeuristicClient:
             "Attn: Appeals Department\n\n"
             f"Re: Appeal of denied claim {claim}\nMember: [YOUR FULL NAME], ID [MEMBER ID]\n\n"
             f"To whom it may concern,\n\n{urgent}I am writing to appeal your decision to deny "
-            f"coverage for {service}. Your notice states: \"{extraction.denial_reason_text}\"\n\n"
+            f'coverage for {service}. Your notice states: "{extraction.denial_reason_text}"\n\n'
             f"I disagree with this decision and ask for a full and fair review {refs}. "
             "Please send me, free of charge, a copy of my claim file and the clinical criteria "
             f"used to make this decision{criteria_cite}. I am enclosing a letter from my "
@@ -130,9 +133,7 @@ class HeuristicClient:
             "[ADD WHY THE CARE WAS NEEDED AND WHAT WAS TRIED BEFORE]\n\n"
             "Sincerely,\n[YOUR FULL NAME]\n[PHONE] | [EMAIL]"
         )
-        first_due = next(
-            (d.due for d in deadlines if d.due and (d.days_left or 0) >= 0), None
-        )
+        first_due = next((d.due for d in deadlines if d.due and (d.days_left or 0) >= 0), None)
         return AppealDraft(
             letter=letter,
             cited_ids=cite,

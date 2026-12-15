@@ -8,6 +8,7 @@ from datetime import date
 from .config import make_retriever
 from .dates import dates_in
 from .deadlines import compute_deadlines
+from .documents import extract_text
 from .llm import LLMClient
 from .models import (
     AnalysisResult,
@@ -205,6 +206,17 @@ def analyze(
     if not text and document is None:
         raise ValueError("Provide denial text or a document.")
 
+    adjustments: list[str] = []
+    if document is not None:
+        # Read the file's text so it is redacted like pasted text and the file itself
+        # never leaves; send the file only when no text can be read from it.
+        extracted = extract_text(document, media_type)
+        if extracted:
+            text = f"{text}\n\n{extracted}" if text else extracted
+            document = media_type = None
+        else:
+            adjustments.append("document_sent_unredacted")
+
     redactions: dict[str, int] = {}
     if text:
         text, counts = redact(text)
@@ -215,7 +227,6 @@ def analyze(
             redactions[k] = redactions.get(k, 0) + v
 
     extraction = llm.extract(text=text, document=document, media_type=media_type)
-    adjustments: list[str] = []
     if text and document is None:
         adjustments += ground_dates(extraction, text)
         adjustments += ground_codes(extraction, text)

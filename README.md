@@ -55,7 +55,7 @@ More detail in [docs/architecture.md](docs/architecture.md).
 
 - **The model never computes deadlines.** A wrong date can cost a patient their appeal rights, so deadline math is deterministic, cited and unit tested.
 - **Grounded generation with verified citations.** The drafting prompt allows legal claims only when a numbered source supports them, and the pipeline flags any citation that doesn't match a real source.
-- **Privacy by default.** Text is redacted locally first. The eval suite checks that the patient name was removed before the model saw the text, and that it never reaches the letter.
+- **Privacy by default.** Text is redacted locally first. Uploaded PDFs are read locally with pypdf, and photos with Tesseract OCR when it is installed. That text is redacted and sent instead of the file. The file itself is sent only when no text can be read from it (a scan without OCR), and the result then warns that it went unredacted. The eval suite checks that the patient name was removed before the model saw the text, and that it never reaches the letter. [A test](tests/test_documents.py) proves a name in a PDF never reaches the model.
 - **Swappable model layer.** Everything talks to an `LLMClient` protocol with three backends: Claude (best quality, reads PDFs and photos), a local open model through Ollama (free and fully private), and an offline rule-based client for demo mode and tests. The same eval suite scores all three.
 - **Resilient API usage.** Typed structured outputs, explicit handling of refusals and truncated output, and server-side model fallbacks.
 
@@ -85,7 +85,9 @@ CLAIMBACK_PROVIDER=ollama uvicorn claimback.api:app      # or set it in .env
 claimback analyze samples/medical-necessity-mri.txt --provider ollama
 ```
 
-Set `CLAIMBACK_LOCAL_MODEL` to try another model (for example `llama3.1:8b` or `qwen2.5:14b`). The local client uses Ollama's JSON-schema structured outputs and validates every reply against the same Pydantic models as the Claude client, retrying once on invalid output. It reads text only; PDFs and photos need the Claude provider.
+Set `CLAIMBACK_LOCAL_MODEL` to try another model (for example `llama3.1:8b` or `qwen2.5:14b`). The local client uses Ollama's JSON-schema structured outputs and validates every reply against the same Pydantic models as the Claude client, retrying once on invalid output. It reads text, including the text read from uploaded PDFs (and photos, with OCR). A scan with no readable text needs the Claude provider.
+
+To redact photos and scanned letters too, install the OCR extra and the [Tesseract](https://github.com/tesseract-ocr/tesseract) program: `pip install -e ".[ocr]"`.
 
 ### Command line
 
@@ -149,7 +151,7 @@ How to read this:
 - **The held-out set is the honest number.** The rule-based baseline was written against the dev letters and falls from 95% to 72% on layouts it hasn't seen. Hermes holds at 99%, which is the point of using a model.
 - **Extraction is now stable; drafting isn't.** Extraction scores barely move between runs. Draft scores do: with byte-identical dev inputs, dev citations were 100% in the previous 3-run session and 78% in this one (50-100% per run). GPU inference isn't perfectly deterministic and retries use a small temperature, so the eval supports `--runs`, the table shows the mean of 3, and the JSON report has every run. Hermes 8B also rarely fixes its own letter when asked to revise, so "first draft passed" stays low.
 - **Remaining extraction misses:** Hermes reads the plan type wrong on the OCR-noisy scan, and sometimes reports a printed date as the appeal deadline on a letter that only gives a window.
-- **Text only.** Scanned PDFs and photos need the Claude provider; they'll be added to the held-out set with the Claude eval ([#2](https://github.com/diegoabreug/claimback/issues/2)).
+- **Text only.** Uploaded PDFs are turned into text before redaction, so they take the same path. Scans without OCR need the Claude provider; they'll be added to the held-out set with the Claude eval ([#2](https://github.com/diegoabreug/claimback/issues/2)).
 
 ### Letter quality: LLM-as-judge
 

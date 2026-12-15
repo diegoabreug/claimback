@@ -184,7 +184,10 @@ class OllamaClient:
         media_type: str | None = None,
     ) -> DenialExtraction:
         if document is not None:
-            raise ValueError("The local model reads text only. Paste the letter's text instead.")
+            raise ValueError(
+                "No text could be read from this file (a scan or photo?). Paste the "
+                "letter's text or install OCR; the local model reads text only."
+            )
         if not text:
             raise ValueError("Provide denial text.")
         user = f"<denial_letter>\n{text}\n</denial_letter>\n\nExtract the denial facts as JSON."

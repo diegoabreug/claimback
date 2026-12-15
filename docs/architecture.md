@@ -6,8 +6,10 @@
    patient notes. The CLI (`claimback analyze`) calls the same pipeline.
 2. **Redaction** (`redact.py`). Text and notes pass through regex rules that replace
    identifiers with tokens such as `[MEMBER_ID]`. Counts are returned so the UI can show what
-   was removed. PDFs and images are sent as-is; redacting them (OCR, then redaction) is on the
-   roadmap.
+   was removed. An uploaded file is first turned into text (`documents.py`: pypdf for PDFs,
+   Tesseract OCR for images when installed), so it is redacted the same way and the file never
+   leaves. Only when no text can be read is the file sent as is, flagged in `adjustments` as
+   `document_sent_unredacted`.
 3. **Extraction** (`llm.py`, `ClaudeClient.extract`). One structured-output call returns a
    validated `DenialExtraction`. The prompt forbids guessing: absent fields stay `null`.
 4. **Deadlines** (`deadlines.py`). Pure functions map plan type and denial date to filing
