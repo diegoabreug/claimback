@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from functools import cache
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -43,6 +44,33 @@ def make_client(name: str | None = None) -> LLMClient:
     from .demo import HeuristicClient
 
     return HeuristicClient()
+
+
+RETRIEVERS = ("bm25", "vector", "hybrid")
+
+
+def make_retriever(name: str | None = None):
+    """The knowledge-base retriever, chosen with CLAIMBACK_RETRIEVER (default: bm25).
+
+    Built once per name, so the knowledge base is embedded once per process, not once
+    per request.
+    """
+    name = (name or os.environ.get("CLAIMBACK_RETRIEVER", "bm25")).strip().lower()
+    if name not in RETRIEVERS:
+        raise ValueError(f"CLAIMBACK_RETRIEVER must be one of {RETRIEVERS}, got {name!r}")
+    return _build_retriever(name)
+
+
+@cache
+def _build_retriever(name: str):
+    from .retrieve import HybridRetriever, Retriever, VectorRetriever
+
+    if name == "bm25":
+        return Retriever()
+    from .local import OllamaEmbedder
+
+    vector = VectorRetriever(OllamaEmbedder())
+    return vector if name == "vector" else HybridRetriever(Retriever(), vector)
 
 
 # The local judge is a different model family from the local drafter (Hermes), so the

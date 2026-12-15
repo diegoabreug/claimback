@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from datetime import date
 
+from .config import make_retriever
 from .dates import dates_in
 from .deadlines import compute_deadlines
 from .llm import LLMClient
@@ -17,7 +18,7 @@ from .models import (
     Passage,
 )
 from .redact import redact
-from .retrieve import Retriever
+from .retrieve import BaseRetriever
 
 _CITATION = re.compile(r"\[(S\d+)\]")
 # Internal prompt tags that must never appear in a letter sent to an insurer.
@@ -198,7 +199,7 @@ def analyze(
     document: bytes | None = None,
     media_type: str | None = None,
     patient_notes: str | None = None,
-    retriever: Retriever | None = None,
+    retriever: BaseRetriever | None = None,
     today: date | None = None,
 ) -> AnalysisResult:
     if not text and document is None:
@@ -219,7 +220,7 @@ def analyze(
         adjustments += ground_dates(extraction, text)
         adjustments += ground_codes(extraction, text)
     deadlines = compute_deadlines(extraction, today=today)
-    passages = (retriever or Retriever()).for_denial(extraction)
+    passages = (retriever or make_retriever()).for_denial(extraction)
     draft_args = dict(
         extraction=extraction,
         passages=passages,

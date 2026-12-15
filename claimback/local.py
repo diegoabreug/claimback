@@ -66,6 +66,58 @@ def output_schema(model: type[BaseModel]) -> dict[str, Any]:
     return require_all(inline_refs(model.model_json_schema()))
 
 
+def ollama_host(host: str | None = None) -> str:
+    host = (host or os.environ.get("OLLAMA_HOST", DEFAULT_HOST)).rstrip("/")
+    return host if host.startswith("http") else f"http://{host}"
+
+
+def post_json(host: str, path: str, payload: dict[str, Any], timeout: float) -> dict[str, Any]:
+    req = urllib.request.Request(
+        f"{host}{path}",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return json.loads(resp.read())
+    except urllib.error.HTTPError as e:
+        detail = e.read().decode("utf-8", "replace")[:300]
+        raise LocalModelError(f"Ollama returned {e.code}: {detail}") from e
+    except urllib.error.URLError as e:
+        raise LocalModelError(
+            f"Can't reach Ollama at {host}. Is it running? (`ollama serve`)"
+        ) from e
+
+
+DEFAULT_EMBED_MODEL = "nomic-embed-text"
+
+
+class OllamaEmbedder:
+    """Sentence embeddings from a local Ollama model, for `VectorRetriever`.
+
+    nomic-embed-text is trained with task prefixes, so documents and queries are
+    embedded with different ones; other models get the text as is.
+    """
+
+    def __init__(self, model: str | None = None, host: str | None = None, timeout: float = 120):
+        self.model = model or os.environ.get("CLAIMBACK_EMBED_MODEL", DEFAULT_EMBED_MODEL)
+        self.host = ollama_host(host)
+        self.timeout = timeout
+        nomic = self.model.startswith("nomic-embed")
+        self._doc_prefix = "search_document: " if nomic else ""
+        self._query_prefix = "search_query: " if nomic else ""
+
+    def _embed(self, texts: list[str]) -> list[list[float]]:
+        payload = {"model": self.model, "input": texts}
+        return post_json(self.host, "/api/embed", payload, self.timeout)["embeddings"]
+
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        return self._embed([self._doc_prefix + t for t in texts])
+
+    def embed_query(self, text: str) -> list[float]:
+        return self._embed([self._query_prefix + text])[0]
+
+
 class OllamaClient:
     def __init__(
         self,
@@ -76,9 +128,7 @@ class OllamaClient:
         think: bool | None = None,
     ):
         self.model = model or os.environ.get("CLAIMBACK_LOCAL_MODEL", DEFAULT_LOCAL_MODEL)
-        self.host = (host or os.environ.get("OLLAMA_HOST", DEFAULT_HOST)).rstrip("/")
-        if not self.host.startswith("http"):
-            self.host = f"http://{self.host}"
+        self.host = ollama_host(host)
         self.timeout = timeout
         self.max_attempts = max_attempts
         # Reasoning models (Qwen 3) think before answering unless told not to. None
@@ -86,21 +136,7 @@ class OllamaClient:
         self.think = think
 
     def _post(self, payload: dict[str, Any]) -> dict[str, Any]:
-        req = urllib.request.Request(
-            f"{self.host}/api/chat",
-            data=json.dumps(payload).encode("utf-8"),
-            headers={"Content-Type": "application/json"},
-        )
-        try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
-                return json.loads(resp.read())
-        except urllib.error.HTTPError as e:
-            detail = e.read().decode("utf-8", "replace")[:300]
-            raise LocalModelError(f"Ollama returned {e.code}: {detail}") from e
-        except urllib.error.URLError as e:
-            raise LocalModelError(
-                f"Can't reach Ollama at {self.host}. Is it running? (`ollama serve`)"
-            ) from e
+        return post_json(self.host, "/api/chat", payload, self.timeout)
 
     def structured(self, *, system: str, user: str, schema: type[T]) -> T:
         """One prompt, one schema-validated answer. Also used by the LLM judge."""

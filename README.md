@@ -237,6 +237,23 @@ Sections every letter can use (the claim-file right, what to put in a letter) ar
 
 Every eval run prints these numbers, including the offline run in CI, and [a test](tests/test_retrieval_eval.py) fails the build if recall@6 or MRR drops. BM25 is deterministic, so any drop comes from a code or knowledge-base change. The remaining misses are the "Disputing a surprise bill" section on both surprise-bill letters, and the letter-of-medical-necessity section on two letters whose wording doesn't mention medical necessity.
 
+#### BM25 vs. embeddings vs. hybrid
+
+I added an embedding retriever (`nomic-embed-text`, run locally through Ollama) and a hybrid that merges the BM25 and vector rankings with reciprocal rank fusion. All three share one interface, so they can be compared on the same labelled cases. Run it with `python evals/compare_retrievers.py`. The query was tuned on dev only, and the held-out cases were checked once.
+
+| Retriever | recall@3 dev | recall@6 dev | recall@3 held-out | recall@6 held-out | MRR held-out |
+|---|---|---|---|---|---|
+| **BM25 (default)** | **82%** | **96%** | **81%** | **92%** | **0.95** |
+| Embeddings | 65% | 92% | 67% | 82% | 0.90 |
+| Hybrid (RRF) | 79% | 96% | 74% | 92% | 0.93 |
+
+BM25 stays the default.
+- Embeddings alone did worse at every cutoff.
+- The hybrid tied BM25 on recall@6 (what the drafter sees), but ranked relevant sections lower.
+- On dev, I also tried embedding the denial without BM25's keyword expansion. Vector recall@6 fell to 74%, so I dropped it.
+
+The knowledge base is 32 hand-written sections, using the vocabulary that denial letters use, which suits exact term matching. The same reason is why there's no vector database: an exact in-memory scan over 32 vectors is instant. A database such as pgvector would only pay off with a much larger corpus. Set `CLAIMBACK_RETRIEVER=hybrid` or `vector` to use the alternatives. The results are in [`evals/results/retrieval_comparison.json`](evals/results/retrieval_comparison.json).
+
 ### What the eval caught
 
 Each of these was found by the eval, fixed, and then measured again:
@@ -278,7 +295,7 @@ CI runs lint, tests and the offline eval on every push.
 
 ## Roadmap
 
-Planned work is tracked in [GitHub issues](https://github.com/diegoabreug/claimback/issues): grounding clinical statements in letters, a vector store for a larger knowledge base, state-specific rules, PDF export, and a deadline-reminder feature.
+Planned work is tracked in [GitHub issues](https://github.com/diegoabreug/claimback/issues): grounding clinical statements in letters, state-specific rules, PDF export, and a deadline-reminder feature.
 
 ## Disclaimer
 

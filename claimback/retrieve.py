@@ -1,7 +1,9 @@
-"""Dependency-free BM25 retrieval over the bundled appeal knowledge base.
+"""Retrieval over the bundled appeal knowledge base: BM25, vectors, or both.
 
-The knowledge base is small and curated, so a lexical ranker is fast, transparent and
-easy to evaluate. The `Retriever` interface keeps the door open for a vector store.
+The knowledge base is small and curated, so a dependency-free lexical ranker (BM25) is
+fast, transparent and easy to evaluate. `VectorRetriever` and `HybridRetriever` share its
+`search` / `for_denial` interface and are compared against it in
+`evals/compare_retrievers.py`.
 """
 
 from __future__ import annotations
@@ -11,6 +13,7 @@ import re
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Protocol
 
 from .models import DenialCategory, DenialExtraction, Passage, PlanType
 
@@ -77,14 +80,59 @@ def load_chunks(directory: Path = KNOWLEDGE_DIR) -> list[Chunk]:
     return chunks
 
 
-class Retriever:
+def denial_query(extraction: DenialExtraction) -> str:
+    """The search query for a denial: its own words plus terms for its category and plan."""
+    return " ".join(
+        filter(
+            None,
+            [
+                extraction.denial_reason_text,
+                extraction.denial_reason_code,
+                extraction.service_description,
+                _CATEGORY_TERMS[extraction.denial_category],
+                _PLAN_TERMS[extraction.plan_type],
+                "urgent expedited appeal 72 hours" if extraction.is_urgent else None,
+            ],
+        )
+    )
+
+
+def _passages(chunks: list[Chunk], scored: list[tuple[float, int]], k: int) -> list[Passage]:
+    """Turn (score, chunk index) pairs, best first, into numbered passages."""
+    return [
+        Passage(
+            id=f"S{rank}",
+            source=chunks[i].source,
+            heading=chunks[i].heading,
+            text=chunks[i].text,
+            score=round(s, 3),
+        )
+        for rank, (s, i) in enumerate(scored[:k], start=1)
+    ]
+
+
+class BaseRetriever:
+    """What the pipeline needs from a retriever: ranked passages for a denial."""
+
+    chunks: list[Chunk]
+
+    def search(self, query: str, k: int = 5) -> list[Passage]:
+        raise NotImplementedError
+
+    def for_denial(self, extraction: DenialExtraction, k: int = 6) -> list[Passage]:
+        return self.search(denial_query(extraction), k=k)
+
+
+class Retriever(BaseRetriever):
+    """BM25 over the knowledge base: the default retriever."""
+
+    name = "bm25"
+
     def __init__(self, chunks: list[Chunk] | None = None, k1: float = 1.5, b: float = 0.75):
         self.chunks = chunks if chunks is not None else load_chunks()
         self.k1, self.b = k1, b
         # Headings are counted twice: they are short and highly informative.
-        self._docs = [
-            Counter(tokenize(f"{c.heading} {c.heading} {c.text}")) for c in self.chunks
-        ]
+        self._docs = [Counter(tokenize(f"{c.heading} {c.heading} {c.text}")) for c in self.chunks]
         self._lens = [sum(d.values()) for d in self._docs]
         self._avg = sum(self._lens) / max(len(self._lens), 1)
         df: Counter[str] = Counter()
@@ -107,29 +155,69 @@ class Retriever:
             if s > 0:
                 scored.append((s, i))
         scored.sort(key=lambda x: (-x[0], x[1]))
-        return [
-            Passage(
-                id=f"S{rank}",
-                source=self.chunks[i].source,
-                heading=self.chunks[i].heading,
-                text=self.chunks[i].text,
-                score=round(s, 3),
-            )
-            for rank, (s, i) in enumerate(scored[:k], start=1)
-        ]
+        return _passages(self.chunks, scored, k)
 
-    def for_denial(self, extraction: DenialExtraction, k: int = 6) -> list[Passage]:
-        query = " ".join(
-            filter(
-                None,
-                [
-                    extraction.denial_reason_text,
-                    extraction.denial_reason_code,
-                    extraction.service_description,
-                    _CATEGORY_TERMS[extraction.denial_category],
-                    _PLAN_TERMS[extraction.plan_type],
-                    "urgent expedited appeal 72 hours" if extraction.is_urgent else None,
-                ],
-            )
-        )
-        return self.search(query, k=k)
+
+class Embedder(Protocol):
+    model: str
+
+    def embed_documents(self, texts: list[str]) -> list[list[float]]: ...
+
+    def embed_query(self, text: str) -> list[float]: ...
+
+
+def _unit(vector: list[float]) -> list[float]:
+    norm = math.sqrt(sum(x * x for x in vector)) or 1.0
+    return [x / norm for x in vector]
+
+
+class VectorRetriever(BaseRetriever):
+    """Cosine similarity between embedded sections and the embedded query.
+
+    The knowledge base has a few dozen sections, so an exact in-memory scan is instant;
+    a vector database would only add a moving part.
+    """
+
+    name = "vector"
+
+    def __init__(self, embedder: Embedder, chunks: list[Chunk] | None = None):
+        self.chunks = chunks if chunks is not None else load_chunks()
+        self.embedder = embedder
+        texts = [f"{c.heading}\n{c.text}" for c in self.chunks]
+        self._vectors = [_unit(v) for v in embedder.embed_documents(texts)] if texts else []
+
+    def search(self, query: str, k: int = 5) -> list[Passage]:
+        q = _unit(self.embedder.embed_query(query))
+        scored = [
+            (sum(a * b for a, b in zip(q, v, strict=True)), i) for i, v in enumerate(self._vectors)
+        ]
+        scored.sort(key=lambda x: (-x[0], x[1]))
+        return _passages(self.chunks, scored, k)
+
+
+class HybridRetriever(BaseRetriever):
+    """Reciprocal rank fusion of BM25 and vector rankings.
+
+    RRF adds 1 / (rrf_k + rank) from each ranking. It needs no score calibration between
+    the two retrievers, and rrf_k = 60 is the value from the original paper
+    (Cormack et al., 2009), not tuned here.
+    """
+
+    name = "hybrid"
+
+    def __init__(self, lexical: Retriever, vector: VectorRetriever, rrf_k: int = 60):
+        if lexical.chunks != vector.chunks:
+            raise ValueError("Both retrievers must index the same chunks")
+        self.chunks = lexical.chunks
+        self.lexical, self.vector, self.rrf_k = lexical, vector, rrf_k
+        self._index = {(c.source, c.heading): i for i, c in enumerate(self.chunks)}
+
+    def search(self, query: str, k: int = 5) -> list[Passage]:
+        fused: dict[int, float] = {}
+        n = len(self.chunks)
+        for ranking in (self.lexical.search(query, k=n), self.vector.search(query, k=n)):
+            for rank, p in enumerate(ranking, start=1):
+                i = self._index[(p.source, p.heading)]
+                fused[i] = fused.get(i, 0.0) + 1 / (self.rrf_k + rank)
+        scored = sorted(((s, i) for i, s in fused.items()), key=lambda x: (-x[0], x[1]))
+        return _passages(self.chunks, scored, k)
