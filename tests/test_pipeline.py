@@ -304,9 +304,7 @@ def test_claim_number_checks_do_not_apply_without_a_claim_number():
 
 def test_ground_codes_drops_a_code_not_in_the_letter():
     ex = DenialExtraction(denial_reason_text="x", denial_reason_code="CO-50")
-    assert ground_codes(ex, "Not medically necessary.") == [
-        "dropped_ungrounded_denial_reason_code"
-    ]
+    assert ground_codes(ex, "Not medically necessary.") == ["dropped_ungrounded_denial_reason_code"]
     assert ex.denial_reason_code is None
     kept = DenialExtraction(denial_reason_text="x", denial_reason_code="CO-50")
     assert ground_codes(kept, "Adjustment: CO 50") == []

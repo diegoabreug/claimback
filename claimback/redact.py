@@ -77,8 +77,7 @@ _RULES: list[tuple[str, re.Pattern[str], str]] = [
         # optional prefix covers bilingual labels such as "Paciente / Patient:".
         "name",
         re.compile(
-            rf"(?im)^([ \t]*(?:[^\n:/]{{1,30}}/[ \t]*)?{_PERSON}(?: Name)?[ \t]*:[ \t]*)"
-            + _VALUE
+            rf"(?im)^([ \t]*(?:[^\n:/]{{1,30}}/[ \t]*)?{_PERSON}(?: Name)?[ \t]*:[ \t]*)" + _VALUE
         ),
         r"\1[PATIENT_NAME]",
     ),

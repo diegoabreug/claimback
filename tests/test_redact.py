@@ -11,20 +11,54 @@ from hypothesis import strategies as st
 from claimback.redact import redact
 
 # Words a greeting or label could start with that are not names.
-NOT_NAMES = {"Member", "Members", "Patient", "Customer", "Sir", "Madam", "Provider",
-             "Subscriber", "Mr", "Mrs", "Ms", "Mx", "Dr"}
+NOT_NAMES = {
+    "Member",
+    "Members",
+    "Patient",
+    "Customer",
+    "Sir",
+    "Madam",
+    "Provider",
+    "Subscriber",
+    "Mr",
+    "Mrs",
+    "Ms",
+    "Mx",
+    "Dr",
+}
 
 word = st.from_regex(r"[A-Z][a-z]{2,10}", fullmatch=True).filter(lambda w: w not in NOT_NAMES)
 names = st.lists(word, min_size=1, max_size=3).map(" ".join)
 name_labels = st.sampled_from(
-    ["Patient", "Patient Name", "Member", "Member Name", "Subscriber", "Insured",
-     "Enrollee", "Beneficiary", "Employee", "Dependent", "Policyholder",
-     "Paciente / Patient", "Nombre / Member Name"]
+    [
+        "Patient",
+        "Patient Name",
+        "Member",
+        "Member Name",
+        "Subscriber",
+        "Insured",
+        "Enrollee",
+        "Beneficiary",
+        "Employee",
+        "Dependent",
+        "Policyholder",
+        "Paciente / Patient",
+        "Nombre / Member Name",
+    ]
 )
 id_values = st.from_regex(r"[A-Z0-9]{2,4}(-[A-Z0-9]{2,5}){1,3}", fullmatch=True)
 id_labels = st.sampled_from(
-    ["Member ID", "Subscriber ID", "Employee ID", "Enrollee ID", "Medicaid ID",
-     "Medicare Number", "Policy Number", "Plan member number", "Member No."]
+    [
+        "Member ID",
+        "Subscriber ID",
+        "Employee ID",
+        "Enrollee ID",
+        "Medicaid ID",
+        "Medicare Number",
+        "Policy Number",
+        "Plan member number",
+        "Member No.",
+    ]
 )
 accounts = st.from_regex(r"[A-Z]{0,2}[0-9]{4,10}", fullmatch=True)
 account_labels = st.sampled_from(["Account Number", "Account #", "Patient Account No.", "Acct"])
@@ -32,8 +66,22 @@ streets = st.builds(
     lambda n, words, suffix, unit: f"{n} {words} {suffix}{unit}",
     st.integers(1, 99999),
     st.lists(word, min_size=1, max_size=3).map(" ".join),
-    st.sampled_from(["Street", "St.", "Avenue", "Ave", "Road", "Blvd", "Lane", "Drive",
-                     "Court", "Way", "Parkway", "HWY"]),
+    st.sampled_from(
+        [
+            "Street",
+            "St.",
+            "Avenue",
+            "Ave",
+            "Road",
+            "Blvd",
+            "Lane",
+            "Drive",
+            "Court",
+            "Way",
+            "Parkway",
+            "HWY",
+        ]
+    ),
     st.sampled_from(["", ", Apt 4B", " Suite 210", " #12"]),
 )
 urls = st.builds(
@@ -68,9 +116,7 @@ def assert_clean(text: str, *secrets: str) -> str:
 
 @given(name_labels, names, id_labels, id_values)
 def test_labelled_names_and_member_ids_are_removed(name_label, name, id_label, member_id):
-    out = assert_clean(
-        letter(f"{name_label}: {name}", f"{id_label}: {member_id}"), name, member_id
-    )
+    out = assert_clean(letter(f"{name_label}: {name}", f"{id_label}: {member_id}"), name, member_id)
     assert "[PATIENT_NAME]" in out
     # An ID shaped like an SSN (000-00-0000) is caught by the SSN rule first: still removed.
     assert "[MEMBER_ID]" in out or "[SSN]" in out

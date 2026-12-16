@@ -291,6 +291,7 @@ Every fix applied to model output is recorded in the API response (`adjustments`
 ```bash
 pytest            # unit + API tests (no API key needed)
 ruff check .      # lint
+ruff format .     # format (CI checks this)
 ```
 
 CI runs lint, tests and the offline eval on every push.
