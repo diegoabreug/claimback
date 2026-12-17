@@ -20,6 +20,7 @@ from .models import (
 )
 from .redact import redact
 from .retrieve import BaseRetriever
+from .states import states_in
 
 _CITATION = re.compile(r"\[(S\d+)\]")
 # Internal prompt tags that must never appear in a letter sent to an insurer.
@@ -65,6 +66,14 @@ def ground_codes(extraction: DenialExtraction, source_text: str) -> list[str]:
     if code and _compact(code) not in _compact(source_text):
         extraction.denial_reason_code = None
         return ["dropped_ungrounded_denial_reason_code"]
+    return []
+
+
+def ground_state(extraction: DenialExtraction, source_text: str) -> list[str]:
+    """Drop a state that is not written in the letter: it would route to the wrong rules."""
+    if extraction.state and extraction.state not in states_in(source_text):
+        extraction.state = None
+        return ["dropped_ungrounded_state"]
     return []
 
 
@@ -230,6 +239,7 @@ def analyze(
     if text and document is None:
         adjustments += ground_dates(extraction, text)
         adjustments += ground_codes(extraction, text)
+        adjustments += ground_state(extraction, text)
     deadlines = compute_deadlines(extraction, today=today)
     passages = (retriever or make_retriever()).for_denial(extraction)
     draft_args = dict(

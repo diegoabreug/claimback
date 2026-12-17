@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Protocol
 
 from .models import DenialCategory, DenialExtraction, Passage, PlanType
+from .states import normalize_state
 
 KNOWLEDGE_DIR = Path(__file__).parent / "knowledge"
 
@@ -50,6 +51,24 @@ _PLAN_TERMS: dict[PlanType, str] = {
     PlanType.MEDICAID: "medicaid fair hearing",
     PlanType.UNKNOWN: "internal appeal",
 }
+
+
+# States with their own sections in state-rules.md; every other known state is routed to
+# the general state insurance department section.
+_STATE_TERMS: dict[str, str] = {
+    "CA": "california dmhc department of managed health care independent medical review imr",
+    "NY": "new york department of financial services dfs external appeal",
+    "TX": "texas department of insurance tdi independent review organization iro",
+}
+_ANY_STATE_TERMS = "your state insurance department complaint"
+STATE_RULES_FILE = "state-rules.md"
+
+
+def section_state(source: str, heading: str) -> str | None:
+    """The state a knowledge section is about ("California: ..." -> "CA"), or None."""
+    if source != STATE_RULES_FILE or ":" not in heading:
+        return None
+    return normalize_state(heading.split(":", 1)[0])
 
 
 def tokenize(text: str) -> list[str]:
@@ -92,6 +111,9 @@ def denial_query(extraction: DenialExtraction) -> str:
                 _CATEGORY_TERMS[extraction.denial_category],
                 _PLAN_TERMS[extraction.plan_type],
                 "urgent expedited appeal 72 hours" if extraction.is_urgent else None,
+                _STATE_TERMS.get(extraction.state or "", _ANY_STATE_TERMS)
+                if extraction.state
+                else None,
             ],
         )
     )
@@ -120,7 +142,10 @@ class BaseRetriever:
         raise NotImplementedError
 
     def for_denial(self, extraction: DenialExtraction, k: int = 6) -> list[Passage]:
-        return self.search(denial_query(extraction), k=k)
+        ranked = self.search(denial_query(extraction), k=len(self.chunks))
+        # Another state's rules are never right for this letter, however well they match.
+        kept = [p for p in ranked if section_state(p.source, p.heading) in (None, extraction.state)]
+        return [p.model_copy(update={"id": f"S{i}"}) for i, p in enumerate(kept[:k], start=1)]
 
 
 class Retriever(BaseRetriever):

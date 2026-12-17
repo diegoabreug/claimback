@@ -5,7 +5,9 @@ from __future__ import annotations
 from datetime import date
 from enum import StrEnum
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+from .states import normalize_state
 
 
 class PlanType(StrEnum):
@@ -54,6 +56,20 @@ class DenialExtraction(BaseModel):
     is_urgent: bool = Field(
         False, description="True if the letter concerns ongoing or urgent care."
     )
+    state: str | None = Field(
+        None,
+        description=(
+            "Two-letter code of the US state written in the letter whose rules apply: a "
+            "state named for appeals or complaints, otherwise the state in an address. "
+            "Null if no state is written."
+        ),
+    )
+
+    @field_validator("state", mode="before")
+    @classmethod
+    def _normalize_state(cls, value: object) -> str | None:
+        # Models write "Texas", "tx" or "N/A"; keep only a real US state, as its code.
+        return normalize_state(value) if isinstance(value, str) else None
 
 
 class Deadline(BaseModel):

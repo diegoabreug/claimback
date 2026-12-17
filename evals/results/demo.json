@@ -105,15 +105,15 @@
       "test": {
         "cases": 10,
         "recall@1": 0.291,
-        "recall@3": 0.808,
-        "recall@6": 0.917,
+        "recall@3": 0.775,
+        "recall@6": 0.942,
         "mrr": 0.95
       },
       "all": {
         "cases": 16,
         "recall@1": 0.291,
-        "recall@3": 0.813,
-        "recall@6": 0.932,
+        "recall@3": 0.792,
+        "recall@6": 0.948,
         "mrr": 0.969
       }
     },
@@ -235,17 +235,15 @@
         "split": "test",
         "recall@1": 0.25,
         "recall@3": 0.5,
-        "recall@6": 0.75,
+        "recall@6": 1.0,
         "mrr": 1.0,
-        "missed": [
-          "no-surprises-act.md#Disputing a surprise bill"
-        ]
+        "missed": []
       },
       {
         "file": "held-out/portal-message-genetic-test.txt",
         "split": "test",
         "recall@1": 0.333,
-        "recall@3": 1.0,
+        "recall@3": 0.667,
         "recall@6": 1.0,
         "mrr": 1.0,
         "missed": []

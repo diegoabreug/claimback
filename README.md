@@ -233,11 +233,15 @@ Sections every letter can use (the claim-file right, what to put in a letter) ar
 
 | Metric | dev (6) | held-out (10) | all (16) |
 |---|---|---|---|
-| recall@3 | 82% | 81% | 81% |
-| recall@6 (what the drafter sees) | 96% | 92% | 93% |
+| recall@3 | 82% | 78% | 79% |
+| recall@6 (what the drafter sees) | 96% | 94% | 95% |
 | MRR | 1.00 | 0.95 | 0.97 |
 
-Every eval run prints these numbers, including the offline run in CI, and [a test](tests/test_retrieval_eval.py) fails the build if recall@6 or MRR drops. BM25 is deterministic, so any drop comes from a code or knowledge-base change. The remaining misses are the "Disputing a surprise bill" section on both surprise-bill letters, and the letter-of-medical-necessity section on two letters whose wording doesn't mention medical necessity.
+Every eval run prints these numbers, including the offline run in CI, and [a test](tests/test_retrieval_eval.py) fails the build if recall@6 or MRR drops. BM25 is deterministic, so any drop comes from a code or knowledge-base change. The remaining misses are the "Disputing a surprise bill" section on one surprise-bill letter, and the letter-of-medical-necessity section on two letters whose wording doesn't mention medical necessity. Adding the state-rules file (below) changed BM25's term weights. Held-out recall@6 went from 92% to 94%: one surprise-bill letter now finds its dispute section. Recall@3 went from 81% to 78%: one letter's section moved from 3rd to 4th place.
+
+#### State rules
+
+The extraction has a `state` field. A deterministic check drops it when that state isn't written in the letter, by full name or as a code next to a ZIP code, the same rule as for dates and reason codes. California, New York and Texas letters get their state's own section: independent medical review, external appeal or independent review, with deadlines and the regulator's helpline. Any other state gets the general state-insurance-department section. Sections for other states are filtered out, so a California letter never cites Texas rules. [Tests](tests/test_states.py) check this for every denial category. The eval letters don't come from CA, NY or TX, so this is checked by tests rather than by the labelled retrieval cases.
 
 #### BM25 vs. embeddings vs. hybrid
 
@@ -245,16 +249,16 @@ I added an embedding retriever (`nomic-embed-text`, run locally through Ollama) 
 
 | Retriever | recall@3 dev | recall@6 dev | recall@3 held-out | recall@6 held-out | MRR held-out |
 |---|---|---|---|---|---|
-| **BM25 (default)** | **82%** | **96%** | **81%** | **92%** | **0.95** |
+| **BM25 (default)** | **82%** | **96%** | **78%** | **94%** | **0.95** |
 | Embeddings | 65% | 92% | 67% | 82% | 0.90 |
-| Hybrid (RRF) | 79% | 96% | 74% | 92% | 0.93 |
+| Hybrid (RRF) | 83% | 96% | 77% | 94% | 0.95 |
 
 BM25 stays the default.
 - Embeddings alone did worse at every cutoff.
-- The hybrid tied BM25 on recall@6 (what the drafter sees), but ranked relevant sections lower.
+- The hybrid ties BM25. It ranked relevant sections lower when first measured, and after the state-rules file it is within a point either way. A tie doesn't justify a model download, an Ollama dependency and slower startup.
 - On dev, I also tried embedding the denial without BM25's keyword expansion. Vector recall@6 fell to 74%, so I dropped it.
 
-The knowledge base is 32 hand-written sections, using the vocabulary that denial letters use, which suits exact term matching. The same reason is why there's no vector database: an exact in-memory scan over 32 vectors is instant. A database such as pgvector would only pay off with a much larger corpus. Set `CLAIMBACK_RETRIEVER=hybrid` or `vector` to use the alternatives. The results are in [`evals/results/retrieval_comparison.json`](evals/results/retrieval_comparison.json).
+The knowledge base is 36 hand-written sections, using the vocabulary that denial letters use, which suits exact term matching. The same reason is why there's no vector database: an exact in-memory scan over 36 vectors is instant. A database such as pgvector would only pay off with a much larger corpus. Set `CLAIMBACK_RETRIEVER=hybrid` or `vector` to use the alternatives. The results are in [`evals/results/retrieval_comparison.json`](evals/results/retrieval_comparison.json).
 
 ### What the eval caught
 
@@ -298,7 +302,7 @@ CI runs lint, tests and the offline eval on every push.
 
 ## Roadmap
 
-Planned work is tracked in [GitHub issues](https://github.com/diegoabreug/claimback/issues): grounding clinical statements in letters, state-specific rules, PDF export, and a deadline-reminder feature.
+Planned work is tracked in [GitHub issues](https://github.com/diegoabreug/claimback/issues): grounding clinical statements in letters, more states, PDF export, and a deadline-reminder feature.
 
 ## Disclaimer
 

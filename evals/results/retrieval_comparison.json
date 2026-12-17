@@ -14,15 +14,15 @@
         "test": {
           "cases": 10,
           "recall@1": 0.291,
-          "recall@3": 0.808,
-          "recall@6": 0.917,
+          "recall@3": 0.775,
+          "recall@6": 0.942,
           "mrr": 0.95
         },
         "all": {
           "cases": 16,
           "recall@1": 0.291,
-          "recall@3": 0.813,
-          "recall@6": 0.932,
+          "recall@3": 0.792,
+          "recall@6": 0.948,
           "mrr": 0.969
         }
       },
@@ -144,17 +144,15 @@
           "split": "test",
           "recall@1": 0.25,
           "recall@3": 0.5,
-          "recall@6": 0.75,
+          "recall@6": 1.0,
           "mrr": 1.0,
-          "missed": [
-            "no-surprises-act.md#Disputing a surprise bill"
-          ]
+          "missed": []
         },
         {
           "file": "held-out/portal-message-genetic-test.txt",
           "split": "test",
           "recall@1": 0.333,
-          "recall@3": 1.0,
+          "recall@3": 0.667,
           "recall@6": 1.0,
           "mrr": 1.0,
           "missed": []
@@ -372,23 +370,23 @@
         "dev": {
           "cases": 6,
           "recall@1": 0.292,
-          "recall@3": 0.792,
+          "recall@3": 0.833,
           "recall@6": 0.958,
           "mrr": 1.0
         },
         "test": {
           "cases": 10,
           "recall@1": 0.308,
-          "recall@3": 0.742,
-          "recall@6": 0.917,
-          "mrr": 0.933
+          "recall@3": 0.767,
+          "recall@6": 0.942,
+          "mrr": 0.95
         },
         "all": {
           "cases": 16,
           "recall@1": 0.302,
-          "recall@3": 0.76,
-          "recall@6": 0.932,
-          "mrr": 0.958
+          "recall@3": 0.792,
+          "recall@6": 0.948,
+          "mrr": 0.969
         }
       },
       "per_case": [
@@ -396,7 +394,7 @@
           "file": "medical-necessity-mri.txt",
           "split": "dev",
           "recall@1": 0.25,
-          "recall@3": 0.5,
+          "recall@3": 0.75,
           "recall@6": 1.0,
           "mrr": 1.0,
           "missed": []
@@ -452,7 +450,7 @@
           "file": "held-out/ocr-scan-sleep-study.txt",
           "split": "test",
           "recall@1": 0.25,
-          "recall@3": 0.5,
+          "recall@3": 0.75,
           "recall@6": 1.0,
           "mrr": 1.0,
           "missed": []
@@ -490,7 +488,7 @@
           "recall@1": 0.0,
           "recall@3": 0.333,
           "recall@6": 1.0,
-          "mrr": 0.333,
+          "mrr": 0.5,
           "missed": []
         },
         {
@@ -509,11 +507,9 @@
           "split": "test",
           "recall@1": 0.25,
           "recall@3": 0.5,
-          "recall@6": 0.75,
+          "recall@6": 1.0,
           "mrr": 1.0,
-          "missed": [
-            "no-surprises-act.md#Disputing a surprise bill"
-          ]
+          "missed": []
         },
         {
           "file": "held-out/portal-message-genetic-test.txt",
