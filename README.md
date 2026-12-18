@@ -47,7 +47,7 @@ flowchart LR
 | Deadlines | [`deadlines.py`](claimback/deadlines.py) | Pure functions: 180 days for job-based and Marketplace plans, 65 for Medicare Advantage, 60 for Medicaid, expedited and external review. |
 | Retrieval | [`retrieve.py`](claimback/retrieve.py) | Dependency-free BM25 over a curated knowledge base, routed by plan type and denial category. |
 | Drafting | [`llm.py`](claimback/llm.py) | Claude writes the letter using only the retrieved sources and the extracted facts; unknowns become `[PLACEHOLDERS]`. |
-| Verification | [`pipeline.py`](claimback/pipeline.py) | Every `[S#]` citation is checked against the sources the model was given. |
+| Verification | [`pipeline.py`](claimback/pipeline.py), [`clinical.py`](claimback/clinical.py) | Every `[S#]` citation is checked against the sources the model was given. Any sentence stating a symptom, diagnosis, treatment or duration that isn't in the denial, the extracted facts or the patient's notes is replaced with a placeholder. |
 
 More detail in [docs/architecture.md](docs/architecture.md).
 
@@ -219,6 +219,26 @@ Judge pass rates on the full suite, one run each, before → after:
 
 **Invented clinical facts are not fixed.** I tried a much stricter prompt that listed everything the model may not state (symptoms, severity, treatments tried, test results) and asked for one placeholder for the medical history instead. Hermes still invented facts in about half of its letters, and with the medical argument now a placeholder, its rebuttals became generic ("I believe this decision was made in error"). The judge also counted some of those placeholders as invented facts, even though its rubric says to skip placeholders. I reverted that prompt. The rebuttal drop in the table comes from 4 letters, all medical-necessity denials whose argument depends on medical history the model doesn't have. I measured one run, so part of the drop may be run-to-run noise. Grounding the clinical content needs more than prompting: for example, ask the patient for their history up front, or remove any clinical sentence that the facts don't support.
 
+#### Removing unsupported clinical sentences
+
+So the letter no longer depends on the model behaving. [`clinical.py`](claimback/clinical.py) is a code check with a fixed vocabulary of symptoms, conditions, treatments, impacts ("unable to work") and durations ("for over a year"). A sentence about the patient that uses one of those terms is supported only if the term is in the denial letter, the extracted facts or the patient's own notes. Word stems count ("depression" is supported by "depressive disorder"), and so does surgery after a procedure such as a hip replacement. Sentences that state a plan rule with a citation are left alone.
+
+An unsupported sentence first goes back to the model in the same one-shot revision as a bad citation. Whatever is still there afterwards is replaced with `[DESCRIBE YOUR SYMPTOMS AND TREATMENTS TRIED, ONLY AS YOUR MEDICAL RECORDS SHOW]`, and the UI says so. A patient who writes their history in the notes keeps it in the letter.
+
+Measured against the 18 hand-graded letters in [`evals/judge_gold.json`](evals/judge_gold.json), on whether a letter contains invented clinical facts:
+
+| | Tuning (12) | Validation (6) |
+|---|---|---|
+| Hermes 3 8B as judge | 75% | 50%, kappa 0.00 |
+| Code check | **100%** | **83%** on first look, then 100% |
+
+The term list was built on the tuning letters only. On the first look at validation, it wrongly flagged one clean letter on two terms: "gallbladder surgery", when the denial says "gallbladder removal", and "for 3 months", when the denial says "for at least 3 months". I fixed both, so 100% on validation is no longer an unseen-data number. [`test_clinical.py`](tests/test_clinical.py) keeps all 18 letters as a regression test.
+
+Limits:
+- It only knows the terms on its list, so a made-up condition it doesn't list gets through. The LLM judge is still the wider screen.
+- It removes a true statement the patient never wrote down. That is the intended trade: a gap the patient fills in is safer than a claim they can't back up.
+- It has not yet been re-measured on fresh Hermes letters.
+
 ### Retrieval: recall@k on labelled queries
 
 The letter is only as good as the sources the drafter is given, so retrieval is scored on its own. [`evals/retrieval_gold.json`](evals/retrieval_gold.json) gives, for each of the 16 eval letters, the extraction fields the retriever reads (written by hand, as a perfect extractor would) and the knowledge-base sections a good appeal needs, labelled before looking at the retriever's output. The label rule:
@@ -275,6 +295,7 @@ Each of these was found by the eval, fixed, and then measured again:
 | The model turned "within 60 days" into an invented deadline date. | Prompt rule, plus a deterministic check that drops any extracted date not written in the letter ([`ground_dates`](claimback/pipeline.py)). | Deadline field 33% → 100%; the check still drops an invented date in 3 of 6 letters |
 | Letters left out the claim number. | Ask for it in the "Re:" line, with a code fallback that inserts it. | Written by the model in 2/6 → 6/6 letters |
 | One letter made the model loop until Ollama aborted. | Retry with a small temperature and repeat penalty, and cap the output length. | 0 errors; run time 279 s → 114 s |
+| 9 of 16 Hermes letters invented clinical facts (a herniated disc "confirmed by MRI", failed NSAIDs), and a stricter prompt didn't stop it. | A deterministic check that sends unsupported clinical sentences back for revision, then replaces what's left with a placeholder ([`clinical.py`](claimback/clinical.py)). Built on the tuning letters, checked once on validation. | Agreement with hand grades: 12/12 tuning, 5/6 → 6/6 validation (LLM judge: 75% and 50%) |
 | Letters often cited no sources (33% valid across 3 runs). | Three experiments, each measured over 3 runs (below). | 33% → 83% |
 
 #### The citation experiments
@@ -302,7 +323,7 @@ CI runs lint, tests and the offline eval on every push.
 
 ## Roadmap
 
-Planned work is tracked in [GitHub issues](https://github.com/diegoabreug/claimback/issues): grounding clinical statements in letters, more states, PDF export, and a deadline-reminder feature.
+Planned work is tracked in [GitHub issues](https://github.com/diegoabreug/claimback/issues): more states, PDF export, and a deadline-reminder feature.
 
 ## Disclaimer
 

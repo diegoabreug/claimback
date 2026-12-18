@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from datetime import date
 
+from .clinical import remove_unsupported_claims, unsupported_claims
 from .config import make_retriever
 from .dates import dates_in
 from .deadlines import compute_deadlines
@@ -124,6 +125,16 @@ def made_up_details(letter: str, facts: str, claim_number: str | None) -> list[s
             f"These doctor names are not in the facts: {', '.join(doctors)}. "
             "Write [DOCTOR'S NAME] instead."
         )
+    clinical = list(
+        dict.fromkeys(t for _, terms in unsupported_claims(letter, facts) for t in terms)
+    )
+    if clinical:
+        problems.append(
+            f"These clinical details are not in the facts: {', '.join(clinical)}. Remove "
+            "every sentence that states them; never guess symptoms, diagnoses, treatments "
+            "or how long they lasted. Write [DESCRIBE YOUR SYMPTOMS AND TREATMENTS TRIED] "
+            "where the medical history belongs."
+        )
     if claim_number and any(
         "member" in line.lower() and claim_number in line for line in letter.splitlines()
     ):
@@ -132,6 +143,16 @@ def made_up_details(letter: str, facts: str, claim_number: str | None) -> list[s
             "Write [MEMBER ID] for the member ID."
         )
     return problems
+
+
+def ensure_grounded_clinical(draft: AppealDraft, facts: str) -> list[str]:
+    """Replace any sentence stating clinical details the facts do not contain.
+
+    The letter is the patient's own account to the insurer, so an invented diagnosis or
+    failed treatment is worse than a gap the patient fills in from their records.
+    """
+    draft.letter, removed = remove_unsupported_claims(draft.letter, facts)
+    return ["removed_unsupported_clinical_claims"] if removed else []
 
 
 def check_citations(draft: AppealDraft, passages: list[Passage]) -> CitationCheck:
@@ -253,8 +274,11 @@ def analyze(
     # Validator-driven repair: if a deterministic check fails, send the letter back
     # once with the exact problems, and keep the revision only if it is better.
     allowed = _allowed_dates(extraction, deadlines, text if document is None else None)
+    # What the letter may state about the patient: the extracted facts, the patient's
+    # own notes and the (redacted) denial text itself.
+    facts = "\n".join([extraction.model_dump_json(), patient_notes or "", text or ""])
     checks = dict(
-        facts=f"{extraction.model_dump_json()}\n{patient_notes or ''}",
+        facts=facts,
         claim_number=extraction.claim_number,
     )
     problems = draft_problems(draft, passages, allowed, **checks)
@@ -270,6 +294,7 @@ def analyze(
             else:
                 adjustments.append("revision_rejected")
 
+    adjustments += ensure_grounded_clinical(draft, facts)
     adjustments += ensure_records_request(draft)
     adjustments += ensure_claim_number(draft, extraction.claim_number)
     citation_check = check_citations(draft, passages)

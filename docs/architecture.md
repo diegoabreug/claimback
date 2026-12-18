@@ -21,6 +21,10 @@
    sources, the extracted facts, the deadlines and the notes, and returns an `AppealDraft`.
 7. **Verification** (`pipeline.check_citations`). Every `[S#]` in the letter must match a
    passage the model was given. The result is returned and shown in the UI.
+8. **Clinical grounding** (`clinical.py`, `pipeline.ensure_grounded_clinical`). A sentence
+   about the patient that names a symptom, condition, treatment or duration missing from
+   the denial, the extracted facts and the notes is sent back once for revision, then
+   replaced with a placeholder for the patient to fill in from their records.
 
 ## Why these choices
 
