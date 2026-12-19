@@ -259,6 +259,14 @@ Sections every letter can use (the claim-file right, what to put in a letter) ar
 
 Every eval run prints these numbers, including the offline run in CI, and [a test](tests/test_retrieval_eval.py) fails the build if recall@6 or MRR drops. BM25 is deterministic, so any drop comes from a code or knowledge-base change. The remaining misses are the "Disputing a surprise bill" section on one surprise-bill letter, and the letter-of-medical-necessity section on two letters whose wording doesn't mention medical necessity. Adding the state-rules file (below) changed BM25's term weights. Held-out recall@6 went from 92% to 94%: one surprise-bill letter now finds its dispute section. Recall@3 went from 81% to 78%: one letter's section moved from 3rd to 4th place.
 
+#### Remark codes
+
+EOBs often add remittance advice remark codes (RARCs, such as N130 or M15) next to the reason code. [`remark-codes.md`](claimback/knowledge/remark-codes.md) explains 27 common ones in plain language, with what to do about each. They are read from the letter text with a regex, not from the model, so none can be made up, and only codes with their own section count. Up to two remark sections are added after the six ranked passages. They are never ranked themselves, for two reasons:
+- Ranked in, N115 and N386 (Medicare coverage rules) took two of the six places on the Medicare Advantage eval letter, and overall MRR fell from 0.97 to 0.93.
+- Indexed but filtered out of the results, they still changed BM25's term weights: MRR 0.94.
+
+Kept out of the index, the scores above are unchanged. [Tests](tests/test_remark_codes.py) check that every remark code written on a letter brings in its section, and that the core passages stay the same.
+
 #### State rules
 
 The extraction has a `state` field. A deterministic check drops it when that state isn't written in the letter, by full name or as a code next to a ZIP code, the same rule as for dates and reason codes. California, New York and Texas letters get their state's own section: independent medical review, external appeal or independent review, with deadlines and the regulator's helpline. Any other state gets the general state-insurance-department section. Sections for other states are filtered out, so a California letter never cites Texas rules. [Tests](tests/test_states.py) check this for every denial category. The eval letters don't come from CA, NY or TX, so this is checked by tests rather than by the labelled retrieval cases.
@@ -278,7 +286,7 @@ BM25 stays the default.
 - The hybrid ties BM25. It ranked relevant sections lower when first measured, and after the state-rules file it is within a point either way. A tie doesn't justify a model download, an Ollama dependency and slower startup.
 - On dev, I also tried embedding the denial without BM25's keyword expansion. Vector recall@6 fell to 74%, so I dropped it.
 
-The knowledge base is 36 hand-written sections, using the vocabulary that denial letters use, which suits exact term matching. The same reason is why there's no vector database: an exact in-memory scan over 36 vectors is instant. A database such as pgvector would only pay off with a much larger corpus. Set `CLAIMBACK_RETRIEVER=hybrid` or `vector` to use the alternatives. The results are in [`evals/results/retrieval_comparison.json`](evals/results/retrieval_comparison.json).
+The ranked knowledge base is 36 hand-written sections (the remark codes are looked up by code), using the vocabulary that denial letters use, which suits exact term matching. The same reason is why there's no vector database: an exact in-memory scan over 36 vectors is instant. A database such as pgvector would only pay off with a much larger corpus. Set `CLAIMBACK_RETRIEVER=hybrid` or `vector` to use the alternatives. The results are in [`evals/results/retrieval_comparison.json`](evals/results/retrieval_comparison.json).
 
 ### What the eval caught
 

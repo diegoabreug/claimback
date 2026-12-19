@@ -20,7 +20,7 @@ from .models import (
     Passage,
 )
 from .redact import redact
-from .retrieve import BaseRetriever
+from .retrieve import BaseRetriever, remark_codes_in
 from .states import states_in
 
 _CITATION = re.compile(r"\[(S\d+)\]")
@@ -262,7 +262,10 @@ def analyze(
         adjustments += ground_codes(extraction, text)
         adjustments += ground_state(extraction, text)
     deadlines = compute_deadlines(extraction, today=today)
-    passages = (retriever or make_retriever()).for_denial(extraction)
+    retriever = retriever or make_retriever()
+    # Remark codes are read from the letter, not the model, so none can be made up.
+    remarks = remark_codes_in(text) if text else []
+    passages = retriever.for_denial(extraction, remark_codes=remarks)
     draft_args = dict(
         extraction=extraction,
         passages=passages,

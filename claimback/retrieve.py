@@ -11,7 +11,9 @@ from __future__ import annotations
 import math
 import re
 from collections import Counter
+from collections.abc import Sequence
 from dataclasses import dataclass
+from functools import cache
 from pathlib import Path
 from typing import Protocol
 
@@ -82,21 +84,53 @@ class Chunk:
     text: str
 
 
-def load_chunks(directory: Path = KNOWLEDGE_DIR) -> list[Chunk]:
-    """Split each markdown file into one chunk per `## ` section."""
+def _sections(path: Path) -> list[Chunk]:
+    """One chunk per `## ` section of a markdown file."""
     chunks: list[Chunk] = []
-    for path in sorted(directory.glob("*.md")):
-        current_heading, buf = None, []
-        for line in path.read_text(encoding="utf-8").splitlines():
-            if line.startswith("## "):
-                if current_heading and buf:
-                    chunks.append(Chunk(path.name, current_heading, "\n".join(buf).strip()))
-                current_heading, buf = line[3:].strip(), []
-            elif current_heading is not None:
-                buf.append(line)
-        if current_heading and buf:
-            chunks.append(Chunk(path.name, current_heading, "\n".join(buf).strip()))
+    current_heading, buf = None, []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.startswith("## "):
+            if current_heading and buf:
+                chunks.append(Chunk(path.name, current_heading, "\n".join(buf).strip()))
+            current_heading, buf = line[3:].strip(), []
+        elif current_heading is not None:
+            buf.append(line)
+    if current_heading and buf:
+        chunks.append(Chunk(path.name, current_heading, "\n".join(buf).strip()))
     return chunks
+
+
+# Remark codes (RARCs) are looked up by code, never ranked: ranked in, their Medicare and
+# billing words crowded the core sections, and even left unranked they shifted BM25's term
+# weights enough to move every other letter's results.
+REMARK_CODES_FILE = "remark-codes.md"
+MAX_REMARK_PASSAGES = 2
+_REMARK_CODE = re.compile(r"\b(?:MA|M|N)\d{1,3}\b")
+
+
+def load_chunks(directory: Path = KNOWLEDGE_DIR) -> list[Chunk]:
+    """The ranked knowledge base: every section except the remark codes."""
+    return [
+        chunk
+        for path in sorted(directory.glob("*.md"))
+        if path.name != REMARK_CODES_FILE
+        for chunk in _sections(path)
+    ]
+
+
+@cache
+def remark_sections(directory: Path = KNOWLEDGE_DIR) -> dict[str, Chunk]:
+    """Remark code -> its knowledge-base section ("N130 plan benefit ..." -> "N130")."""
+    return {c.heading.split()[0]: c for c in _sections(directory / REMARK_CODES_FILE)}
+
+
+def remark_codes_in(text: str) -> list[str]:
+    """Remark codes written in the text that the knowledge base explains, in order, once.
+
+    Only codes with their own section count, so an "N1" in an address adds nothing.
+    """
+    known = remark_sections()
+    return list(dict.fromkeys(m for m in _REMARK_CODE.findall(text) if m in known))
 
 
 def denial_query(extraction: DenialExtraction) -> str:
@@ -141,11 +175,24 @@ class BaseRetriever:
     def search(self, query: str, k: int = 5) -> list[Passage]:
         raise NotImplementedError
 
-    def for_denial(self, extraction: DenialExtraction, k: int = 6) -> list[Passage]:
+    def for_denial(
+        self, extraction: DenialExtraction, k: int = 6, remark_codes: Sequence[str] = ()
+    ) -> list[Passage]:
+        """The top `k` ranked passages for a denial, then the sections for up to
+        `MAX_REMARK_PASSAGES` of its remark codes (RARCs read from the letter itself).
+
+        Remark sections are added after the ranked ones, so they never push out a core
+        section such as the one that sets the appeal deadline.
+        """
         ranked = self.search(denial_query(extraction), k=len(self.chunks))
         # Another state's rules are never right for this letter, however well they match.
         kept = [p for p in ranked if section_state(p.source, p.heading) in (None, extraction.state)]
-        return [p.model_copy(update={"id": f"S{i}"}) for i, p in enumerate(kept[:k], start=1)]
+        chosen = kept[:k]
+        sections = remark_sections()
+        for code in list(dict.fromkeys(remark_codes))[:MAX_REMARK_PASSAGES]:
+            if c := sections.get(code):
+                chosen.append(Passage(id="", source=c.source, heading=c.heading, text=c.text))
+        return [p.model_copy(update={"id": f"S{i}"}) for i, p in enumerate(chosen, start=1)]
 
 
 class Retriever(BaseRetriever):

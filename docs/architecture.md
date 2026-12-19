@@ -17,6 +17,9 @@
 5. **Retrieval** (`retrieve.py`). The knowledge base in `claimback/knowledge/` is split into one
    passage per `##` section. A BM25 query is built from the denial reason, the code, the
    service, and terms for the plan type and denial category. Results are numbered `S1..Sk`.
+   Remittance advice remark codes (RARCs such as N130 or M15) are not ranked. They are read
+   from the letter text with a regex, kept only if `knowledge/remark-codes.md` explains them,
+   and up to two of their sections are added after the ranked passages.
 6. **Drafting** (`llm.py`, `ClaudeClient.draft`). A second structured-output call gets the
    sources, the extracted facts, the deadlines and the notes, and returns an `AppealDraft`.
 7. **Verification** (`pipeline.check_citations`). Every `[S#]` in the letter must match a
