@@ -32,6 +32,7 @@
   button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
   button:disabled { opacity: .6; cursor: progress; }
   .hint { color: var(--muted); font-size: .9rem; }
+  button.cal { margin-top: 6px; padding: 4px 10px; font-size: .85rem; }
   .badge { display: inline-block; font-size: .78rem; font-weight: 600; padding: 2px 8px; border-radius: 99px;
            background: var(--ok-bg); color: var(--accent); }
   .badge.warn { background: var(--warn-bg); color: var(--warn); }
@@ -135,6 +136,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":
 const pretty = (s) => String(s ?? "").replaceAll("_", " ");
 const money = (n) => n == null ? "-" : n.toLocaleString("en-US", {style: "currency", currency: "USD"});
 let lastLetter = "";
+let lastResult = null;
 
 fetch("/api/health").then(r => r.json()).then(h => {
   const m = $("mode");
@@ -175,11 +177,14 @@ function render(res) {
   $("facts").innerHTML = facts.map(([k, v]) => `<div class="fact"><span>${k}</span>${esc(v || "-")}</div>`).join("");
   $("reason").innerHTML = `<b>Stated reason:</b> "${esc(ex.denial_reason_text)}"`;
 
-  $("deadlines").innerHTML = res.deadlines.map(d => {
+  lastResult = res;
+  $("deadlines").innerHTML = res.deadlines.map((d, i) => {
     const days = d.days_left == null ? "" :
       `<span class="days ${d.days_left <= 14 ? "soon" : ""}">${d.days_left < 0 ? "passed" : d.days_left + " days left"}</span>`;
+    const cal = d.due && !(d.days_left < 0)
+      ? `<button type="button" class="cal" data-i="${i}">Add to calendar</button>` : "";
     return `<div class="deadline"><div><b>${esc(d.label)}</b>${d.due ? " - " + esc(d.due) : ""}
-      <div class="hint">${esc(d.basis)}</div></div>${days}</div>`;
+      <div class="hint">${esc(d.basis)}</div>${cal}</div>${days}</div>`;
   }).join("");
 
   $("evidence").innerHTML = res.draft.evidence_checklist.map(i =>
@@ -225,6 +230,22 @@ $("download").onclick = () => {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([lastLetter], {type: "text/plain"}));
   a.download = "appeal-letter.txt"; a.click();
+};
+// Sent as a POST body so the claim number never ends up in a URL.
+$("deadlines").onclick = async (e) => {
+  const btn = e.target.closest("button.cal");
+  if (!btn || !lastResult) return;
+  const ex = lastResult.extraction;
+  const r = await fetch("/api/calendar", {
+    method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({deadline: lastResult.deadlines[+btn.dataset.i],
+                          insurer: ex.insurer, claim_number: ex.claim_number}),
+  });
+  if (!r.ok) { $("error").textContent = "Could not create the calendar file."; $("error").hidden = false; return; }
+  const name = /filename="([^"]+)"/.exec(r.headers.get("Content-Disposition") || "")?.[1] || "deadline.ics";
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(await r.blob());
+  a.download = name; a.click();
 };
 </script>
 </body>

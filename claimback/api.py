@@ -6,13 +6,15 @@ from functools import lru_cache
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
+from pydantic import BaseModel
 
 from . import __version__
 from .config import load_env, make_client, provider
+from .ics import deadline_ics, ics_filename
 from .llm import LLMClient, RefusalError
 from .local import LocalModelError
-from .models import AnalysisResult
+from .models import AnalysisResult, Deadline
 from .pipeline import analyze
 
 STATIC_DIR = Path(__file__).parent / "static"
@@ -92,6 +94,29 @@ async def analyze_denial(
         raise HTTPException(503, str(e)) from e
     except ValueError as e:
         raise HTTPException(400, str(e)) from e
+
+
+class CalendarRequest(BaseModel):
+    """A deadline from an analysis, sent back to be turned into a calendar file.
+
+    Sent as a POST body, not a link, so the claim number never lands in a URL or a log.
+    """
+
+    deadline: Deadline
+    insurer: str | None = None
+    claim_number: str | None = None
+
+
+@app.post("/api/calendar", response_class=Response)
+def calendar_file(req: CalendarRequest) -> Response:
+    if req.deadline.due is None:
+        raise HTTPException(422, "This deadline has no date to put on a calendar.")
+    body = deadline_ics(req.deadline, insurer=req.insurer, claim_number=req.claim_number)
+    return Response(
+        body,
+        media_type="text/calendar; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{ics_filename(req.deadline)}"'},
+    )
 
 
 @app.get("/", include_in_schema=False)
