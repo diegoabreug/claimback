@@ -24,7 +24,7 @@ ClaimBack turns a confusing letter into three things a patient can act on today:
 
 1. **The facts.** Insurer, claim number, what was denied, the reason code, and the amount.
 2. **The deadlines.** Computed in code from the plan type and the denial date, never guessed by the model. Each dated deadline has an **Add to calendar** button that downloads an `.ics` event with a reminder 7 days before.
-3. **A cited appeal letter.** Plus an evidence checklist and next steps.
+3. **A cited appeal letter.** Plus an evidence checklist and next steps. **Download PDF** prints it on a plain letterhead, with the sources it cites listed at the end.
 
 ## How it works
 
@@ -108,6 +108,8 @@ docker run -p 8000:8000 --env-file .env claimback
 `POST /api/analyze` takes multipart form data: `text` and/or `file` (PDF, PNG, JPEG, WebP or TXT), plus optional `notes`. It returns the extraction, deadlines, retrieved sources, draft and citation check. Interactive docs are at `/docs`.
 
 `POST /api/calendar` takes JSON `{deadline, insurer, claim_number}` (one deadline from that response) and returns an all-day `.ics` event with a 7-day reminder, built to RFC 5545 in [`ics.py`](claimback/ics.py). It is a POST, not a link, so the claim number never ends up in a URL or a server log.
+
+`POST /api/letter.pdf` takes JSON `{letter, claim_number, insurer, passages}` and returns the letter as a US Letter PDF ([`letter_pdf.py`](claimback/letter_pdf.py), using fpdf2): a letterhead with the insurer and claim number, the letter, the cited sources (only those the letter cites, in the order it cites them) and page numbers. It is a POST for the same reason: the letter holds the patient's details. The PDF uses the built-in fonts, so accented letters print, smart quotes and dashes become plain ones, and characters outside Latin-1 print as "?".
 
 ## Evaluation
 
@@ -333,7 +335,7 @@ CI runs lint, tests and the offline eval on every push.
 
 ## Roadmap
 
-Planned work is tracked in [GitHub issues](https://github.com/diegoabreug/claimback/issues): more states and PDF export.
+Planned work is tracked in [GitHub issues](https://github.com/diegoabreug/claimback/issues): more states and Spanish support.
 
 ## Disclaimer
 

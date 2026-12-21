@@ -7,14 +7,15 @@ from pathlib import Path
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from . import __version__
 from .config import load_env, make_client, provider
 from .ics import deadline_ics, ics_filename
+from .letter_pdf import letter_pdf
 from .llm import LLMClient, RefusalError
 from .local import LocalModelError
-from .models import AnalysisResult, Deadline
+from .models import AnalysisResult, Deadline, Passage
 from .pipeline import analyze
 
 STATIC_DIR = Path(__file__).parent / "static"
@@ -116,6 +117,33 @@ def calendar_file(req: CalendarRequest) -> Response:
         body,
         media_type="text/calendar; charset=utf-8",
         headers={"Content-Disposition": f'attachment; filename="{ics_filename(req.deadline)}"'},
+    )
+
+
+class LetterPdfRequest(BaseModel):
+    """The drafted letter, sent back as a POST body so it never lands in a URL or a log."""
+
+    letter: str = Field(..., min_length=1, max_length=50_000)
+    claim_number: str | None = None
+    insurer: str | None = None
+    passages: list[Passage] = Field(default_factory=list)
+
+
+@app.post("/api/letter.pdf", response_class=Response)
+def letter_pdf_file(req: LetterPdfRequest) -> Response:
+    try:
+        body = letter_pdf(
+            req.letter,
+            claim_number=req.claim_number,
+            insurer=req.insurer,
+            passages=req.passages,
+        )
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from e
+    return Response(
+        body,
+        media_type="application/pdf",
+        headers={"Content-Disposition": 'attachment; filename="appeal-letter.pdf"'},
     )
 
 

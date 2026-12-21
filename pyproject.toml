@@ -16,6 +16,7 @@ dependencies = [
     "python-multipart>=0.0.9",
     "pydantic>=2.7",
     "pypdf>=5",
+    "fpdf2>=2.8",
 ]
 
 [project.optional-dependencies]

@@ -111,6 +111,7 @@
         <div class="row" style="margin:0">
           <button type="button" id="copy">Copy</button>
           <button type="button" id="download">Download .txt</button>
+          <button type="button" id="pdf">Download PDF</button>
         </div>
       </div>
       <div class="letter" id="letter"></div>
@@ -230,6 +231,20 @@ $("download").onclick = () => {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([lastLetter], {type: "text/plain"}));
   a.download = "appeal-letter.txt"; a.click();
+};
+// The letter goes back as a POST body: it carries the patient's details, so never a URL.
+$("pdf").onclick = async () => {
+  if (!lastResult) return;
+  const ex = lastResult.extraction;
+  const r = await fetch("/api/letter.pdf", {
+    method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({letter: lastLetter, claim_number: ex.claim_number,
+                          insurer: ex.insurer, passages: lastResult.passages}),
+  });
+  if (!r.ok) { $("error").textContent = "Could not create the PDF."; $("error").hidden = false; return; }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(await r.blob());
+  a.download = "appeal-letter.pdf"; a.click();
 };
 // Sent as a POST body so the claim number never ends up in a URL.
 $("deadlines").onclick = async (e) => {
