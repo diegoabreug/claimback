@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date, timedelta
 from functools import lru_cache
 from pathlib import Path
 
@@ -48,12 +49,22 @@ def health() -> dict[str, object]:
     }
 
 
+def _long_date(d: date) -> str:
+    return f"{d:%B} {d.day}, {d.year}"
+
+
 @app.get("/api/sample")
 def sample() -> dict[str, str]:
     path = SAMPLES_DIR / "medical-necessity-mri.txt"
     if not path.exists():
         raise HTTPException(404, "Sample not found.")
-    return {"text": path.read_text(encoding="utf-8")}
+    # The file keeps fixed dates because the evals score against them. The demo gets recent
+    # ones, or its deadline would read "passed" and offer no calendar button.
+    notice = date.today() - timedelta(days=14)
+    text = path.read_text(encoding="utf-8")
+    text = text.replace("March 2, 2026", _long_date(notice))
+    text = text.replace("February 10, 2026", _long_date(notice - timedelta(days=20)))
+    return {"text": text}
 
 
 @app.post("/api/analyze", response_model=AnalysisResult)

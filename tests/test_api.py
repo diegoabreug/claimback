@@ -1,3 +1,5 @@
+from datetime import date, timedelta
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -30,7 +32,13 @@ def test_analyze_pasted_text(client):
     body = r.json()
     assert body["extraction"]["claim_number"] == "NWH-2026-0318842"
     assert body["citation_check"]["invalid"] == []
-    assert body["deadlines"][0]["due"] == "2026-08-29"
+    # 180 days from a notice dated two weeks ago: the demo's deadline is always open.
+    notice = date.today() - timedelta(days=14)
+    assert body["extraction"]["denial_date"] == notice.isoformat()
+    service = notice - timedelta(days=20)
+    assert body["extraction"]["service_date"] == service.isoformat()
+    assert body["deadlines"][0]["due"] == (notice + timedelta(days=180)).isoformat()
+    assert body["deadlines"][0]["days_left"] > 0
 
 
 def test_analyze_text_file_upload(client):
