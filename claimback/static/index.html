@@ -109,7 +109,7 @@
       <div class="row" style="justify-content:space-between;margin:0 0 12px">
         <h2 style="margin:0">Draft appeal letter <span id="citecheck" class="badge"></span></h2>
         <div class="row" style="margin:0">
-          <button type="button" id="copy">Copy</button>
+          <button type="button" id="copy" aria-live="polite">Copy</button>
           <button type="button" id="download">Download .txt</button>
           <button type="button" id="pdf">Download PDF</button>
         </div>
@@ -227,7 +227,15 @@ function render(res) {
   $("results").scrollIntoView({behavior: "smooth"});
 }
 
-$("copy").onclick = () => navigator.clipboard.writeText(lastLetter);
+let copyTimer;
+$("copy").onclick = async () => {
+  let label = "Copied";
+  // Browsers can refuse, and leave out navigator.clipboard entirely on plain-http addresses.
+  try { await navigator.clipboard.writeText(lastLetter); } catch { label = "Copy failed"; }
+  $("copy").textContent = label;
+  clearTimeout(copyTimer);
+  copyTimer = setTimeout(() => { $("copy").textContent = "Copy"; }, 2000);
+};
 $("download").onclick = () => {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([lastLetter], {type: "text/plain"}));
