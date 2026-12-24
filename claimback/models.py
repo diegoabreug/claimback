@@ -78,6 +78,18 @@ class Deadline(BaseModel):
     days_left: int | None
     basis: str
 
+    # A plain property, not a computed field: those would also land in the drafting prompt.
+    @property
+    def time_left(self) -> str:
+        """`days_left` in words. The web page's `timeLeft` uses the same wording."""
+        if self.days_left is None:
+            return ""
+        if self.days_left < 0:
+            return "passed"
+        if self.days_left == 0:
+            return "due today"
+        return "1 day left" if self.days_left == 1 else f"{self.days_left} days left"
+
 
 class Passage(BaseModel):
     """A chunk of the knowledge base, cited as [id] in drafts."""

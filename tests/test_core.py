@@ -1,6 +1,8 @@
 import os
 from datetime import date
 
+import pytest
+
 from claimback.config import load_env
 from claimback.deadlines import compute_deadlines
 from claimback.models import DenialCategory, DenialExtraction, PlanType
@@ -90,6 +92,23 @@ def test_urgent_case_is_due_today_and_unknown_date_sorts_last():
     assert deadlines[0].label.startswith("Ask for an expedited")
     assert deadlines[0].days_left == 0
     assert deadlines[-1].due is None
+    assert deadlines[-1].time_left == ""
+
+
+@pytest.mark.parametrize(
+    ("today", "expected"),
+    [
+        (date(2026, 8, 27), "2 days left"),
+        (date(2026, 8, 28), "1 day left"),
+        (date(2026, 8, 29), "due today"),
+        (date(2026, 8, 30), "passed"),
+    ],
+)
+def test_time_left_reads_naturally_around_the_due_date(today, expected):
+    ex = make(plan_type=PlanType.EMPLOYER, denial_date=date(2026, 3, 2))
+    first = compute_deadlines(ex, today=today)[0]
+    assert first.due == date(2026, 8, 29)
+    assert first.time_left == expected
 
 
 # --- retrieval ---------------------------------------------------------------

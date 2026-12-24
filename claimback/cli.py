@@ -56,7 +56,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Reason:    {ex.denial_category.value} ({ex.denial_reason_code or 'no code'})")
     print("\nDeadlines:")
     for d in result.deadlines:
-        when = f"{d.due} ({d.days_left} days left)" if d.due else "see note"
+        when = f"{d.due} ({d.time_left})" if d.due else "see note"
         print(f"  - {d.label}: {when}")
     print("\n" + "-" * 72 + "\n" + result.draft.letter + "\n" + "-" * 72)
     if not result.citation_check.ok:

@@ -136,6 +136,7 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const pretty = (s) => String(s ?? "").replaceAll("_", " ");
 const money = (n) => n == null ? "-" : n.toLocaleString("en-US", {style: "currency", currency: "USD"});
+const timeLeft = (n) => n < 0 ? "passed" : n === 0 ? "due today" : n === 1 ? "1 day left" : n + " days left";
 let lastLetter = "";
 let lastResult = null;
 
@@ -181,7 +182,7 @@ function render(res) {
   lastResult = res;
   $("deadlines").innerHTML = res.deadlines.map((d, i) => {
     const days = d.days_left == null ? "" :
-      `<span class="days ${d.days_left <= 14 ? "soon" : ""}">${d.days_left < 0 ? "passed" : d.days_left + " days left"}</span>`;
+      `<span class="days ${d.days_left <= 14 ? "soon" : ""}">${timeLeft(d.days_left)}</span>`;
     const cal = d.due && !(d.days_left < 0)
       ? `<button type="button" class="cal" data-i="${i}">Add to calendar</button>` : "";
     return `<div class="deadline"><div><b>${esc(d.label)}</b>${d.due ? " - " + esc(d.due) : ""}
