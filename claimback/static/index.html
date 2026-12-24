@@ -150,6 +150,7 @@ fetch("/api/health").then(r => r.json()).then(h => {
 
 $("sample").onclick = async () => {
   const r = await fetch("/api/sample"); $("text").value = (await r.json()).text;
+  $("file").value = "";  // a chosen file wins over the text box, so the sample would be ignored
 };
 
 $("form").onsubmit = async (e) => {
