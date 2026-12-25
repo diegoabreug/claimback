@@ -10,6 +10,10 @@ checked before you see it.
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
+![Loading a sample denial, analyzing it, then viewing the deadlines, the draft letter and the source behind a citation](docs/images/demo.gif)
+
+*Recorded in demo mode, which runs offline on fixed rules with no AI model. The denial letter and the patient are fictional.*
+
 ---
 
 ## Why this exists
@@ -25,6 +29,10 @@ ClaimBack turns a confusing letter into three things a patient can act on today:
 1. **The facts.** Insurer, claim number, what was denied, the reason code, and the amount.
 2. **The deadlines.** Computed in code from the plan type and the denial date, never guessed by the model. Each dated deadline has an **Add to calendar** button that downloads an `.ics` event with a reminder 7 days before.
 3. **A cited appeal letter.** Plus an evidence checklist and next steps. **Download PDF** prints it on a plain letterhead, with the sources it cites listed at the end.
+
+| Facts, deadlines and evidence | Draft letter with checked citations |
+|---|---|
+| ![The facts from the letter, the appeal deadline with days left, and the evidence to gather](docs/images/results.png) | ![The draft appeal letter with numbered citations and placeholders to fill in](docs/images/letter.png) |
 
 ## How it works
 
