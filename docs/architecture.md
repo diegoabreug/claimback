@@ -28,6 +28,9 @@
    about the patient that names a symptom, condition, treatment or duration missing from
    the denial, the extracted facts and the notes is sent back once for revision, then
    replaced with a placeholder for the patient to fill in from their records.
+9. **Metrics** (`metrics.py`). `analyze` is wrapped so that every run, including a failed one,
+   logs one JSON record and feeds `GET /api/metrics`. The model clients report each call's
+   tokens through a context variable, so the `LLMClient` protocol didn't have to change.
 
 ## Why these choices
 

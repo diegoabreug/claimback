@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from datetime import date, timedelta
 from functools import lru_cache
 from pathlib import Path
+from typing import Any
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, Response
@@ -16,6 +19,7 @@ from .ics import deadline_ics, ics_filename
 from .letter_pdf import letter_pdf
 from .llm import LLMClient, RefusalError
 from .local import LocalModelError
+from .metrics import METRICS, log_to_stderr
 from .models import AnalysisResult, Deadline, Passage
 from .pipeline import analyze
 
@@ -26,7 +30,15 @@ ALLOWED_TYPES = {"application/pdf", "image/png", "image/jpeg", "image/webp", "te
 
 load_env()
 
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    log_to_stderr()
+    yield
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title="ClaimBack",
     version=__version__,
     description="AI copilot for appealing health-insurance claim denials.",
@@ -47,6 +59,12 @@ def health() -> dict[str, object]:
         "provider": name,
         "demo_mode": name == "demo",
     }
+
+
+@app.get("/api/metrics")
+def metrics() -> dict[str, Any]:
+    """Latency, tokens and estimated cost since this process started. No patient data."""
+    return METRICS.summary()
 
 
 def _long_date(d: date) -> str:

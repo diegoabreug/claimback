@@ -14,6 +14,7 @@ from typing import Any, Protocol, TypeVar
 import anthropic
 from pydantic import BaseModel
 
+from .metrics import ModelCall, estimate_cost, track_call
 from .models import AppealDraft, Deadline, DenialExtraction, Passage
 
 DEFAULT_MODEL = "claude-opus-5-5"
@@ -157,6 +158,25 @@ def build_draft_prompt(
     )
 
 
+def _record_usage(call: ModelCall, response: Any) -> None:
+    """Copy the token counts and cost of a Claude response onto its metrics record.
+
+    When a model declines and a fallback answers, `usage.iterations` lists every attempt.
+    Each is billed at its own model's price, and `usage` alone would miss the first one.
+    """
+    usage = getattr(response, "usage", None)
+    if usage is None:
+        return
+    call.model = getattr(response, "model", None) or call.model
+    costs = []
+    for attempt in getattr(usage, "iterations", None) or [usage]:
+        call.input_tokens += attempt.input_tokens
+        call.output_tokens += attempt.output_tokens
+        model = getattr(attempt, "model", None) or call.model
+        costs.append(estimate_cost(model, attempt.input_tokens, attempt.output_tokens))
+    call.cost_usd = None if None in costs else sum(costs)
+
+
 class ClaudeClient:
     """`LLMClient` backed by the Claude API."""
 
@@ -165,7 +185,24 @@ class ClaudeClient:
         self.model = model or os.environ.get("CLAIMBACK_MODEL", DEFAULT_MODEL)
 
     def _parse(
-        self, *, system: str, content: list[dict[str, Any]], schema: type[T], effort: str
+        self,
+        *,
+        system: str,
+        content: list[dict[str, Any]],
+        schema: type[T],
+        effort: str,
+        stage: str = "other",
+    ) -> T:
+        with track_call(stage, self.model) as call:
+            return self._parse_tracked(call, system, content, schema, effort)
+
+    def _parse_tracked(
+        self,
+        call: ModelCall,
+        system: str,
+        content: list[dict[str, Any]],
+        schema: type[T],
+        effort: str,
     ) -> T:
         response = self.client.beta.messages.parse(
             model=self.model,
@@ -179,6 +216,7 @@ class ClaudeClient:
             betas=[FALLBACK_BETA],
             fallbacks="default",
         )
+        _record_usage(call, response)
         if response.stop_reason == "refusal":
             raise RefusalError("The model declined to process this document.")
         if response.stop_reason == "max_tokens":
@@ -209,7 +247,11 @@ class ClaudeClient:
             raise ValueError("Provide denial text or a document.")
         content.append({"type": "text", "text": "Extract the denial facts."})
         return self._parse(
-            system=EXTRACT_SYSTEM, content=content, schema=DenialExtraction, effort="low"
+            system=EXTRACT_SYSTEM,
+            content=content,
+            schema=DenialExtraction,
+            effort="low",
+            stage="extract",
         )
 
     def draft(
@@ -227,4 +269,5 @@ class ClaudeClient:
             content=[{"type": "text", "text": prompt}],
             schema=AppealDraft,
             effort="high",
+            stage="draft",
         )

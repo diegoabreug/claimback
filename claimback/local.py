@@ -16,6 +16,7 @@ from typing import Any, TypeVar
 from pydantic import BaseModel, ValidationError
 
 from .llm import DRAFT_SYSTEM, EXTRACT_SYSTEM, build_draft_prompt
+from .metrics import track_call
 from .models import AppealDraft, Deadline, DenialExtraction, Passage
 
 DEFAULT_LOCAL_MODEL = "hermes3:8b"
@@ -138,7 +139,7 @@ class OllamaClient:
     def _post(self, payload: dict[str, Any]) -> dict[str, Any]:
         return post_json(self.host, "/api/chat", payload, self.timeout)
 
-    def structured(self, *, system: str, user: str, schema: type[T]) -> T:
+    def structured(self, *, system: str, user: str, schema: type[T], stage: str = "other") -> T:
         """One prompt, one schema-validated answer. Also used by the LLM judge."""
         payload = {
             "model": self.model,
@@ -155,8 +156,14 @@ class OllamaClient:
         for attempt in range(self.max_attempts):
             payload["options"] = self._options(attempt)
             try:
-                content = self._post(payload).get("message", {}).get("content", "")
-                return schema.model_validate_json(content)
+                # One record per attempt, so a retry shows up in the metrics.
+                with track_call(stage, self.model) as call:
+                    call.cost_usd = 0.0  # it runs on this machine
+                    reply = self._post(payload)
+                    call.input_tokens = reply.get("prompt_eval_count", 0)
+                    call.output_tokens = reply.get("eval_count", 0)
+                    content = reply.get("message", {}).get("content", "")
+                    return schema.model_validate_json(content)
             except ValidationError as e:
                 last_error = e
             except LocalModelError as e:
@@ -191,7 +198,9 @@ class OllamaClient:
         if not text:
             raise ValueError("Provide denial text.")
         user = f"<denial_letter>\n{text}\n</denial_letter>\n\nExtract the denial facts as JSON."
-        return self.structured(system=EXTRACT_SYSTEM, user=user, schema=DenialExtraction)
+        return self.structured(
+            system=EXTRACT_SYSTEM, user=user, schema=DenialExtraction, stage="extract"
+        )
 
     def draft(
         self,
@@ -204,5 +213,5 @@ class OllamaClient:
     ) -> AppealDraft:
         user = build_draft_prompt(extraction, passages, deadlines, patient_notes, feedback)
         return self.structured(
-            system=DRAFT_SYSTEM, user=f"{user} Reply as JSON.", schema=AppealDraft
+            system=DRAFT_SYSTEM, user=f"{user} Reply as JSON.", schema=AppealDraft, stage="draft"
         )

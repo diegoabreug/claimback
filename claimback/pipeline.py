@@ -11,6 +11,7 @@ from .dates import dates_in
 from .deadlines import compute_deadlines
 from .documents import extract_text
 from .llm import LLMClient
+from .metrics import track_analysis
 from .models import (
     AnalysisResult,
     AppealDraft,
@@ -223,6 +224,7 @@ def revision_request(draft: AppealDraft, problems: list[str]) -> str:
     )
 
 
+@track_analysis
 def analyze(
     llm: LLMClient,
     *,

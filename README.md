@@ -119,6 +119,8 @@ docker run -p 8000:8000 --env-file .env claimback
 
 `POST /api/letter.pdf` takes JSON `{letter, claim_number, insurer, passages}` and returns the letter as a US Letter PDF ([`letter_pdf.py`](claimback/letter_pdf.py), using fpdf2): a letterhead with the insurer and claim number, the letter, the cited sources (only those the letter cites, in the order it cites them) and page numbers. It is a POST for the same reason: the letter holds the patient's details. The PDF uses the built-in fonts, so accented letters print, smart quotes and dashes become plain ones, and characters outside Latin-1 print as "?".
 
+`GET /api/metrics` returns latency (p50 and p95), tokens and estimated cost for the last 1,000 analyses, in total and per model and stage. See [Latency, tokens and cost](#latency-tokens-and-cost).
+
 ## Evaluation
 
 ClaimBack ships with an eval suite over 16 synthetic denial letters in [`samples/`](samples), with gold labels in [`evals/expected.json`](evals/expected.json). Every case belongs to a split:
@@ -330,6 +332,26 @@ Each of these was found by the eval, fixed, and then measured again:
 The repair step ([`draft_problems`](claimback/pipeline.py)) works with any model and costs nothing when the first draft passes. Hermes 8B rarely improves its own letter when asked (its revisions were rejected in the final runs), so for this model the gain came from the prompt changes; the repair step is there for stronger models and as a safety net. Every revision is recorded in `adjustments`, and the eval reports how often the first draft passed on its own.
 
 Every fix applied to model output is recorded in the API response (`adjustments`) and shown in the UI, so a patient can see what ClaimBack corrected.
+
+## Latency, tokens and cost
+
+Every analysis logs one JSON line: total time, then stage, model, seconds, tokens, estimated cost and error for each model call. `GET /api/metrics` sums them up ([`metrics.py`](claimback/metrics.py)).
+
+**No patient data is logged.** A record only has fields for numbers, model and stage names, and exception class names. Error messages are left out because they can quote the letter. [A test](tests/test_metrics.py) runs letters with a name, claim number and diagnosis through successful and failing analyses, and checks that none of them reach the logs or the summary.
+
+Measured on 2026-12-26 with the six letters in `samples/`, Hermes 3 8B through Ollama on a laptop RTX 5050 (8 GB), one run each:
+
+| | Median | Slowest | Tokens per letter (average) | Cost |
+|---|---|---|---|---|
+| Whole analysis | 37 s | 52 s | 3,144 in, 1,210 out | $0 |
+| Extraction call | 6 s | 15 s (includes loading the model) | 780 in, 184 out | $0 |
+| Drafting call | 16 s | 18 s | 2,364 in, 1,027 out, over 1.8 calls | $0 |
+
+The calls show where the time goes. The two letters that needed a single draft took 23 to 25 s. Three were sent back for a revision, which added about 15 s each, and in two the first draft fell into a repetition loop, which cost 11 to 12 s before the retry. Ollama reports no tokens for those aborted drafts, so they count as zero.
+
+**Claude is not measured yet** ([#2](https://github.com/diegoabreug/claimback/issues/2)). At Claude Opus 5.5's list price ($4 per million input tokens, $20 per million output), the token counts above would cost about $0.04 a letter. Expect more in practice: Claude's thinking is billed as output, and its tokenizer counts differently.
+
+Costs are estimates from a price table in the code, and a model missing from it is reported under `unpriced_calls` instead of counting as free. The totals live in memory: they restart with the server, and each worker process keeps its own. The endpoint has no login, so put it behind one on a public deployment.
 
 ## Development
 
