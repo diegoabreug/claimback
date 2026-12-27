@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import date, timedelta
@@ -10,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 
@@ -27,6 +29,10 @@ STATIC_DIR = Path(__file__).parent / "static"
 SAMPLES_DIR = Path(__file__).resolve().parent.parent / "samples"
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 ALLOWED_TYPES = {"application/pdf", "image/png", "image/jpeg", "image/webp", "text/plain"}
+# Analyses that may run at once. The rest wait here, not at the model, where a long queue
+# would use up the request timeout.
+MAX_ANALYSES = 4
+_analysis_slots = asyncio.Semaphore(MAX_ANALYSES)
 
 load_env()
 
@@ -111,13 +117,17 @@ async def analyze_denial(
         raise HTTPException(422, "Paste the denial letter or upload a file.")
 
     try:
-        return analyze(
-            llm,
-            text=text,
-            document=document,
-            media_type=media_type,
-            patient_notes=notes,
-        )
+        # `analyze` blocks for as long as the model takes. In a thread, the server keeps
+        # answering everyone else in the meantime.
+        async with _analysis_slots:
+            return await run_in_threadpool(
+                analyze,
+                llm,
+                text=text,
+                document=document,
+                media_type=media_type,
+                patient_notes=notes,
+            )
     except RefusalError as e:
         raise HTTPException(422, str(e)) from e
     except LocalModelError as e:

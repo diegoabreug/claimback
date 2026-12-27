@@ -32,6 +32,9 @@
    logs one JSON record and feeds `GET /api/metrics`. The model clients report each call's
    tokens through a context variable, so the `LLMClient` protocol didn't have to change.
 
+The API runs each analysis in a worker thread, so the server keeps answering while a model
+works. At most four run at once (`MAX_ANALYSES`); further letters wait their turn.
+
 ## Why these choices
 
 | Choice | Reason |
