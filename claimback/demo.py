@@ -21,6 +21,7 @@ from .models import (
     PlanType,
 )
 from .states import first_state
+from .streaming import OnLetter
 
 _PLAN_RULES: list[tuple[PlanType, tuple[str, ...]]] = [
     (PlanType.MEDICARE_ADVANTAGE, ("medicare advantage", "reconsideration")),
@@ -111,6 +112,7 @@ class HeuristicClient:
         deadlines: list[Deadline],
         patient_notes: str | None = None,
         feedback: str | None = None,
+        on_letter: OnLetter | None = None,
     ) -> AppealDraft:
         cite = [p.id for p in passages[:3]]
         refs = " ".join(f"[{c}]" for c in cite)
@@ -135,6 +137,8 @@ class HeuristicClient:
             "[ADD WHY THE CARE WAS NEEDED AND WHAT WAS TRIED BEFORE]\n\n"
             "Sincerely,\n[YOUR FULL NAME]\n[PHONE] | [EMAIL]"
         )
+        if on_letter is not None:
+            on_letter(letter)  # a template is ready at once, so there is nothing to stream
         first_due = next((d.due for d in deadlines if d.due and (d.days_left or 0) >= 0), None)
         return AppealDraft(
             letter=letter,

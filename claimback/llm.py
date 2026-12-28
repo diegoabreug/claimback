@@ -12,10 +12,11 @@ import os
 from typing import Any, Protocol, TypeVar
 
 import anthropic
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from .metrics import ModelCall, estimate_cost, track_call
 from .models import AppealDraft, Deadline, DenialExtraction, Passage
+from .streaming import LetterStream, OnLetter
 
 DEFAULT_MODEL = "claude-opus-5-5"
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
@@ -101,6 +102,7 @@ class LLMClient(Protocol):
         deadlines: list[Deadline],
         patient_notes: str | None = None,
         feedback: str | None = None,
+        on_letter: OnLetter | None = None,
     ) -> AppealDraft: ...
 
 
@@ -177,6 +179,13 @@ def _record_usage(call: ModelCall, response: Any) -> None:
     call.cost_usd = None if None in costs else sum(costs)
 
 
+def _check_stop(stop_reason: str | None) -> None:
+    if stop_reason == "refusal":
+        raise RefusalError("The model declined to process this document.")
+    if stop_reason == "max_tokens":
+        raise RuntimeError("The model ran out of output tokens before finishing.")
+
+
 class ClaudeClient:
     """`LLMClient` backed by the Claude API."""
 
@@ -217,13 +226,43 @@ class ClaudeClient:
             fallbacks="default",
         )
         _record_usage(call, response)
-        if response.stop_reason == "refusal":
-            raise RefusalError("The model declined to process this document.")
-        if response.stop_reason == "max_tokens":
-            raise RuntimeError("The model ran out of output tokens before finishing.")
+        _check_stop(response.stop_reason)
         if response.parsed_output is None:
             raise RuntimeError("The model returned no structured output.")
         return response.parsed_output
+
+    def _stream_draft(self, prompt: str, on_letter: OnLetter) -> AppealDraft:
+        """The drafting call, reporting the letter as it is written.
+
+        The schema is sent by hand rather than as the SDK's `output_format`, which parses
+        every text block as it closes. When a model declines partway, its unfinished JSON
+        stays in the response, before the fallback model's answer, and would not parse.
+        """
+        schema = {"type": "json_schema", "schema": anthropic.transform_schema(AppealDraft)}
+        with track_call("draft", self.model) as call:
+            with self.client.beta.messages.stream(
+                model=self.model,
+                max_tokens=16000,
+                system=DRAFT_SYSTEM,
+                messages=[{"role": "user", "content": [{"type": "text", "text": prompt}]}],
+                output_config={"effort": "high", "format": schema},
+                betas=[FALLBACK_BETA],
+                fallbacks="default",
+            ) as stream:
+                for event in stream:
+                    if event.type == "content_block_start":
+                        letter = LetterStream(on_letter)  # a fallback starts over
+                    elif event.type == "text":
+                        letter.add(event.text)
+                response = stream.get_final_message()
+            _record_usage(call, response)
+            _check_stop(response.stop_reason)
+            texts = [block.text for block in response.content if block.type == "text"]
+            try:
+                return AppealDraft.model_validate_json(texts[-1] if texts else "")
+            except ValidationError:
+                # Not chained: a validation error quotes the letter.
+                raise RuntimeError("The model returned no structured output.") from None
 
     def structured(self, *, system: str, user: str, schema: type[T]) -> T:
         """One prompt, one schema-validated answer. Used by the LLM judge."""
@@ -262,8 +301,11 @@ class ClaudeClient:
         deadlines: list[Deadline],
         patient_notes: str | None = None,
         feedback: str | None = None,
+        on_letter: OnLetter | None = None,
     ) -> AppealDraft:
         prompt = build_draft_prompt(extraction, passages, deadlines, patient_notes, feedback)
+        if on_letter is not None:
+            return self._stream_draft(prompt, on_letter)
         return self._parse(
             system=DRAFT_SYSTEM,
             content=[{"type": "text", "text": prompt}],

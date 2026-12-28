@@ -35,6 +35,12 @@
 The API runs each analysis in a worker thread, so the server keeps answering while a model
 works. At most four run at once (`MAX_ANALYSES`); further letters wait their turn.
 
+`analyze` reports each step to an optional `progress` callback, and `/api/analyze/stream` turns
+those reports into Server-Sent Events. The models write JSON, so `streaming.py` reads the letter
+out of the unfinished JSON as it grows. If a retry, or a fallback model, starts the letter over,
+the page is told to replace the text. When the browser disconnects, the next report raises an
+exception in the worker thread, which closes the connection to the model.
+
 ## Why these choices
 
 | Choice | Reason |

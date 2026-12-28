@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import asyncio
+import json
+import threading
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from dataclasses import dataclass
 from datetime import date, timedelta
 from functools import lru_cache
 from pathlib import Path
@@ -12,7 +15,8 @@ from typing import Any
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse, Response
+from fastapi.encoders import jsonable_encoder
+from fastapi.responses import FileResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 
 from . import __version__
@@ -23,7 +27,7 @@ from .llm import LLMClient, RefusalError
 from .local import LocalModelError
 from .metrics import METRICS, log_to_stderr
 from .models import AnalysisResult, Deadline, Passage
-from .pipeline import analyze
+from .pipeline import Progress, analyze
 
 STATIC_DIR = Path(__file__).parent / "static"
 SAMPLES_DIR = Path(__file__).resolve().parent.parent / "samples"
@@ -33,6 +37,9 @@ ALLOWED_TYPES = {"application/pdf", "image/png", "image/jpeg", "image/webp", "te
 # would use up the request timeout.
 MAX_ANALYSES = 4
 _analysis_slots = asyncio.Semaphore(MAX_ANALYSES)
+_running: set[asyncio.Task[None]] = set()
+# Proxies drop a stream that stays silent, and a model can think for a while.
+KEEP_ALIVE_SECONDS = 15
 
 load_env()
 
@@ -91,13 +98,21 @@ def sample() -> dict[str, str]:
     return {"text": text}
 
 
-@app.post("/api/analyze", response_model=AnalysisResult)
-async def analyze_denial(
+@dataclass
+class Submission:
+    """What the patient sent, checked and read into memory."""
+
+    text: str | None
+    document: bytes | None
+    media_type: str | None
+    notes: str | None
+
+
+async def read_submission(
     text: str | None = Form(None),
     notes: str | None = Form(None),
     file: UploadFile | None = File(None),
-    llm: LLMClient = Depends(get_llm),
-) -> AnalysisResult:
+) -> Submission:
     document: bytes | None = None
     media_type: str | None = None
 
@@ -115,25 +130,117 @@ async def analyze_denial(
 
     if not (text and text.strip()) and document is None:
         raise HTTPException(422, "Paste the denial letter or upload a file.")
+    return Submission(text, document, media_type, notes)
 
+
+async def _analyze(
+    llm: LLMClient, sent: Submission, progress: Progress | None = None
+) -> AnalysisResult:
+    """Run the pipeline in a worker thread, once there is a free slot.
+
+    `analyze` blocks for as long as the model takes. In a thread, the server keeps
+    answering everyone else in the meantime.
+    """
+    async with _analysis_slots:
+        if progress is not None:
+            progress("reading", {})
+        return await run_in_threadpool(
+            analyze,
+            llm,
+            text=sent.text,
+            document=sent.document,
+            media_type=sent.media_type,
+            patient_notes=sent.notes,
+            progress=progress,
+        )
+
+
+@app.post("/api/analyze", response_model=AnalysisResult)
+async def analyze_denial(
+    sent: Submission = Depends(read_submission), llm: LLMClient = Depends(get_llm)
+) -> AnalysisResult:
     try:
-        # `analyze` blocks for as long as the model takes. In a thread, the server keeps
-        # answering everyone else in the meantime.
-        async with _analysis_slots:
-            return await run_in_threadpool(
-                analyze,
-                llm,
-                text=text,
-                document=document,
-                media_type=media_type,
-                patient_notes=notes,
-            )
+        return await _analyze(llm, sent)
     except RefusalError as e:
         raise HTTPException(422, str(e)) from e
     except LocalModelError as e:
         raise HTTPException(503, str(e)) from e
     except ValueError as e:
         raise HTTPException(400, str(e)) from e
+
+
+class ClientGone(Exception):
+    """The browser closed the stream, so nobody is waiting for the letter."""
+
+
+def _sse(event: str, data: Any) -> str:
+    # JSON escapes line breaks, so the data always fits on one line.
+    return f"event: {event}\ndata: {json.dumps(jsonable_encoder(data))}\n\n"
+
+
+async def _events(llm: LLMClient, sent: Submission) -> AsyncIterator[str]:
+    loop = asyncio.get_running_loop()
+    queue: asyncio.Queue[str | None] = asyncio.Queue()
+    gone = threading.Event()
+    shown = ""
+
+    def progress(step: str, data: dict[str, Any]) -> None:
+        """Runs in the worker thread. Raising here is what stops the model."""
+        nonlocal shown
+        if gone.is_set():
+            raise ClientGone
+        if step == "letter":
+            text = data["text"]
+            # Send only what is new, unless the model started the letter over.
+            fresh = not text.startswith(shown)
+            data = {"text": text if fresh else text[len(shown) :], "restart": fresh}
+            shown = text
+        # Encoded here because the pipeline goes on editing some of these objects.
+        loop.call_soon_threadsafe(queue.put_nowait, _sse(step, data))
+
+    async def run() -> None:
+        message = ""
+        try:
+            message = _sse("result", await _analyze(llm, sent, progress))
+        except ClientGone:
+            pass
+        except (RefusalError, LocalModelError, ValueError) as e:
+            message = _sse("error", {"detail": str(e)})
+        except Exception:
+            # Not shown or logged in full: the message could quote the letter. The metrics
+            # record has the type of the error.
+            message = _sse("error", {"detail": "Something went wrong. Please try again."})
+        queue.put_nowait(message)
+        queue.put_nowait(None)
+
+    task = asyncio.create_task(run())
+    _running.add(task)  # the event loop alone would not keep it alive
+    task.add_done_callback(_running.discard)
+    try:
+        yield _sse("queued", {})
+        while True:
+            try:
+                message = await asyncio.wait_for(queue.get(), KEEP_ALIVE_SECONDS)
+            except TimeoutError:
+                message = ": still working\n\n"  # a comment, which browsers ignore
+            if message is None:
+                return
+            yield message
+    finally:
+        gone.set()
+
+
+@app.post("/api/analyze/stream", response_class=StreamingResponse)
+async def analyze_denial_stream(
+    sent: Submission = Depends(read_submission), llm: LLMClient = Depends(get_llm)
+) -> StreamingResponse:
+    """Same input as `/api/analyze`, answered with Server-Sent Events as the work happens."""
+    return StreamingResponse(
+        _events(llm, sent),
+        media_type="text/event-stream",
+        # The letter is private, and a proxy that buffers would hold back the stream.
+        headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
+    )
 
 
 class CalendarRequest(BaseModel):

@@ -51,6 +51,17 @@
   summary { cursor: pointer; font-weight: 600; }
   ul.clean { padding-left: 18px; margin: 0; }
   .error { background: var(--warn-bg); color: var(--warn); border-radius: 8px; padding: 12px; margin-top: 12px; }
+  #progress { position: sticky; top: 8px; z-index: 1; padding: 12px 20px; scroll-margin-top: 8px; }
+  #letterpanel { scroll-margin-top: 120px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  ol.progress { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: .92rem; }
+  ol.progress li { color: var(--muted); }
+  ol.progress li::before { content: "\25CB"; display: inline-block; width: 1.5em; }
+  ol.progress li.now { color: var(--ink); font-weight: 600; }
+  ol.progress li.now::before { content: "\25CF"; color: var(--accent); animation: pulse 1.2s ease-in-out infinite; }
+  ol.progress li.done::before { content: "\2713"; color: var(--accent); }
+  @keyframes pulse { 50% { opacity: .25; } }
+  @media (prefers-reduced-motion: reduce) { ol.progress li.now::before { animation: none; } }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
   @media (max-width: 760px) { .two { grid-template-columns: 1fr; } }
   [hidden] { display: none !important; }
@@ -85,6 +96,11 @@
     </form>
   </section>
 
+  <section class="panel" id="progress" hidden>
+    <ol class="progress" id="stepper"></ol>
+    <div id="status" class="hint" role="status"></div>
+  </section>
+
   <div id="results" hidden>
     <section class="panel">
       <h2>What the letter says</h2>
@@ -97,7 +113,7 @@
         <h2>Your deadlines</h2>
         <div id="deadlines"></div>
       </section>
-      <section class="panel">
+      <section class="panel" id="todo">
         <h2>Evidence to gather</h2>
         <ul class="clean" id="evidence"></ul>
         <h2 style="margin-top:18px">Next steps</h2>
@@ -105,7 +121,7 @@
       </section>
     </div>
 
-    <section class="panel">
+    <section class="panel" id="letterpanel">
       <div class="row" style="justify-content:space-between;margin:0 0 12px">
         <h2 style="margin:0">Draft appeal letter <span id="citecheck" class="badge"></span></h2>
         <div class="row" style="margin:0">
@@ -119,7 +135,7 @@
       <ul class="clean hint" id="adjustments" hidden></ul>
     </section>
 
-    <section class="panel">
+    <section class="panel" id="sourcepanel">
       <h2>Sources used</h2>
       <div id="sources"></div>
     </section>
@@ -153,24 +169,116 @@ $("sample").onclick = async () => {
   $("file").value = "";  // a chosen file wins over the text box, so the sample would be ignored
 };
 
+const STEPS = [
+  ["reading", "Reading"],
+  ["facts", "Finding the rules"],
+  ["sources", "Writing the letter"],
+  ["checking", "Checking it"],
+];
+// Each event names the step that just started. "revising" is part of the checking step.
+function showStep(name) {
+  const at = STEPS.findIndex(([id]) => id === name);
+  if (at < 0 && name !== "queued") return;
+  $("stepper").innerHTML = STEPS.map(([, label], i) =>
+    `<li class="${i < at ? "done" : i === at ? "now" : ""}">${label}</li>`).join("");
+  // Screen readers hear every step. Sighted users only need what the steps don't show.
+  say(at < 0 ? "Waiting for your turn..." : STEPS[at][1], at >= 0);
+}
+
+function say(text, spokenOnly = false) {
+  $("status").textContent = text;
+  $("status").className = spokenOnly ? "sr" : "hint";
+}
+
+// Follow the work down the page, until the person scrolls somewhere themselves.
+let follow = true;
+for (const type of ["wheel", "touchmove", "keydown"])
+  addEventListener(type, () => { follow = false; }, {passive: true});
+const reveal = (id) => { if (follow) $(id).scrollIntoView({behavior: "smooth", block: "start"}); };
+
+// EventSource can't send a POST body, and the letter must not go in a URL, so the
+// Server-Sent Events are read from fetch.
+async function* readEvents(response) {
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "";
+  for (;;) {
+    const {done, value} = await reader.read();
+    if (done) return;
+    buffer += value;
+    const blocks = buffer.split("\n\n");
+    buffer = blocks.pop();
+    for (const block of blocks) {
+      const m = /^event: (.*)\ndata: (.*)$/.exec(block);
+      if (m) yield [m[1], JSON.parse(m[2])];
+    }
+  }
+}
+
 $("form").onsubmit = async (e) => {
   e.preventDefault();
   const fd = new FormData($("form"));
   if (!$("file").files.length) fd.delete("file");
-  $("go").disabled = true; $("go").textContent = "Reading your denial..."; $("error").hidden = true;
+  $("go").disabled = true; $("go").textContent = "Working..."; $("error").hidden = true;
+  $("results").hidden = true;
+  lastResult = null; lastLetter = "";
+  let finished = false;
+  follow = true;
   try {
-    const r = await fetch("/api/analyze", {method: "POST", body: fd});
-    const body = await r.json();
-    if (!r.ok) throw new Error(body.detail?.[0]?.msg || body.detail || "Something went wrong.");
-    render(body);
+    const r = await fetch("/api/analyze/stream", {method: "POST", body: fd});
+    if (!r.ok) {
+      const body = await r.json();
+      throw new Error(body.detail?.[0]?.msg || body.detail || "Something went wrong.");
+    }
+    showStep("queued");
+    $("progress").hidden = false;
+    $("progress").scrollIntoView({behavior: "smooth", block: "nearest"});
+    for await (const [name, data] of readEvents(r)) {
+      if (name === "error") throw new Error(data.detail);
+      showStep(name);
+      if (name === "facts") { startResults(data); reveal("progress"); }
+      else if (name === "sources") { passages = data.passages; showSources(); startLetter(); }
+      else if (name === "letter") {
+        if (!lastLetter) reveal("letterpanel");
+        lastLetter = data.restart ? data.text : lastLetter + data.text;
+        showLetter();
+      }
+      else if (name === "checking") $("citecheck").textContent = "Being checked";
+      else if (name === "revising") say("A check found a problem, so the letter is being revised...");
+      else if (name === "result") { finished = true; render(data); reveal("letterpanel"); }
+    }
+    if (!finished) throw new TypeError();
   } catch (err) {
-    $("error").textContent = err.message; $("error").hidden = false;
+    $("results").hidden = true;  // never leave an unchecked letter on the page
+    lastResult = null; lastLetter = "";
+    // fetch and its reader throw a TypeError, worded differently in each browser.
+    $("error").textContent = err instanceof TypeError
+      ? "The connection was lost before the letter was finished. Please try again." : err.message; $("error").hidden = false;
+    $("error").scrollIntoView({behavior: "smooth", block: "center"});
   } finally {
+    $("progress").hidden = true;
     $("go").disabled = false; $("go").textContent = "Analyze and draft my appeal";
   }
 };
 
-function render(res) {
+let passages = [];
+
+// Facts and deadlines are final as soon as they arrive, so they show first.
+function startResults(res) {
+  showFacts(res);
+  for (const id of ["todo", "letterpanel", "sourcepanel"]) $(id).hidden = true;
+  $("results").hidden = false;
+}
+
+function startLetter() {
+  $("citecheck").textContent = "Still being written, not checked yet";
+  $("citecheck").className = "badge warn";
+  $("adjustments").hidden = true;
+  $("letter").textContent = "";
+  for (const id of ["copy", "download", "pdf"]) $(id).disabled = true;
+  for (const id of ["letterpanel", "sourcepanel"]) $(id).hidden = false;
+}
+
+function showFacts(res) {
   const ex = res.extraction;
   const facts = [
     ["Insurer", ex.insurer], ["Plan type", pretty(ex.plan_type)], ["Claim number", ex.claim_number],
@@ -189,18 +297,31 @@ function render(res) {
     return `<div class="deadline"><div><b>${esc(d.label)}</b>${d.due ? " - " + esc(d.due) : ""}
       <div class="hint">${esc(d.basis)}</div>${cal}</div>${days}</div>`;
   }).join("");
+}
 
-  $("evidence").innerHTML = res.draft.evidence_checklist.map(i =>
-    `<li><b>${esc(i.item)}</b> <span class="hint">(${esc(i.who_provides)})</span><br>${esc(i.why)}</li>`).join("");
-  $("steps").innerHTML = res.draft.next_steps.map(s => `<li>${esc(s)}</li>`).join("");
-
-  const byId = Object.fromEntries(res.passages.map(p => [p.id, p]));
-  lastLetter = res.draft.letter;
-  $("letter").innerHTML = esc(res.draft.letter).replace(/\[(S\d+)\]/g, (m, id) => {
+function showLetter() {
+  const byId = Object.fromEntries(passages.map(p => [p.id, p]));
+  $("letter").innerHTML = esc(lastLetter).replace(/\[(S\d+)\]/g, (m, id) => {
     const p = byId[id];
     return p ? `<span class="cite" title="${esc(p.heading)}">[${id}]</span>`
              : `<span class="cite bad" title="Unknown source">[${id}]</span>`;
   });
+}
+
+function showSources() {
+  $("sources").innerHTML = passages.map(p =>
+    `<details><summary>[${p.id}] ${esc(p.heading)} <span class="hint">${esc(p.source)}</span></summary>
+     <p>${esc(p.text)}</p></details>`).join("");
+}
+
+function render(res) {
+  showFacts(res);
+  $("evidence").innerHTML = res.draft.evidence_checklist.map(i =>
+    `<li><b>${esc(i.item)}</b> <span class="hint">(${esc(i.who_provides)})</span><br>${esc(i.why)}</li>`).join("");
+  $("steps").innerHTML = res.draft.next_steps.map(s => `<li>${esc(s)}</li>`).join("");
+
+  lastLetter = res.draft.letter;
+  showLetter();
   const ok = res.citation_check.invalid.length === 0 && !res.citation_check.uncited_letter;
   $("citecheck").textContent = ok ? "All citations verified" : "Check citations";
   $("citecheck").className = "badge" + (ok ? "" : " warn");
@@ -220,12 +341,8 @@ function render(res) {
   $("adjustments").innerHTML = (res.adjustments || []).map(a => `<li>${esc(notes[a] || a)}</li>`).join("");
   $("adjustments").hidden = !(res.adjustments || []).length;
 
-  $("sources").innerHTML = res.passages.map(p =>
-    `<details><summary>[${p.id}] ${esc(p.heading)} <span class="hint">${esc(p.source)}</span></summary>
-     <p>${esc(p.text)}</p></details>`).join("");
-
-  $("results").hidden = false;
-  $("results").scrollIntoView({behavior: "smooth"});
+  for (const id of ["copy", "download", "pdf"]) $(id).disabled = false;
+  $("todo").hidden = false;
 }
 
 let copyTimer;

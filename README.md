@@ -115,6 +115,20 @@ docker run -p 8000:8000 --env-file .env claimback
 
 `POST /api/analyze` takes multipart form data: `text` and/or `file` (PDF, PNG, JPEG, WebP or TXT), plus optional `notes`. It returns the extraction, deadlines, retrieved sources, draft and citation check. Interactive docs are at `/docs`.
 
+`POST /api/analyze/stream` takes the same input and answers with Server-Sent Events as the work happens, which is what the web page uses:
+
+| Event | Data |
+|---|---|
+| `queued`, `reading` | Accepted, then started (at most four letters are analyzed at once) |
+| `facts` | Extraction and deadlines |
+| `sources` | The retrieved passages; drafting starts |
+| `letter` | The next piece of the letter in `text`. `restart: true` means the model started over, so it replaces what came before |
+| `checking`, `revising` | The draft is being checked, or sent back once for a problem |
+| `result` | The same JSON as `/api/analyze` |
+| `error` | `detail`, a message for the user |
+
+The streamed letter is unchecked, and the final one in `result` can differ, so the page labels it and keeps Copy and Download off until the checks finish. Closing the connection stops the analysis.
+
 `POST /api/calendar` takes JSON `{deadline, insurer, claim_number}` (one deadline from that response) and returns an all-day `.ics` event with a 7-day reminder, built to RFC 5545 in [`ics.py`](claimback/ics.py). It is a POST, not a link, so the claim number never ends up in a URL or a server log.
 
 `POST /api/letter.pdf` takes JSON `{letter, claim_number, insurer, passages}` and returns the letter as a US Letter PDF ([`letter_pdf.py`](claimback/letter_pdf.py), using fpdf2): a letterhead with the insurer and claim number, the letter, the cited sources (only those the letter cites, in the order it cites them) and page numbers. It is a POST for the same reason: the letter holds the patient's details. The PDF uses the built-in fonts, so accented letters print, smart quotes and dashes become plain ones, and characters outside Latin-1 print as "?".
@@ -348,6 +362,8 @@ Measured on 2026-12-26 with the six letters in `samples/`, Hermes 3 8B through O
 | Drafting call | 16 s | 18 s | 2,364 in, 1,027 out, over 1.8 calls | $0 |
 
 The calls show where the time goes. The two letters that needed a single draft took 23 to 25 s. Three were sent back for a revision, which added about 15 s each, and in two the first draft fell into a repetition loop, which cost 11 to 12 s before the retry. Ollama reports no tokens for those aborted drafts, so they count as zero.
+
+The web page streams the letter, so the wait feels shorter than these totals: on two of the letters (2026-12-28), the first words appeared after 9 to 10 s, and the finished letter after 33 to 35 s.
 
 **Claude is not measured yet** ([#2](https://github.com/diegoabreug/claimback/issues/2)). At Claude Opus 5.5's list price ($4 per million input tokens, $20 per million output), the token counts above would cost about $0.04 a letter. Expect more in practice: Claude's thinking is billed as output, and its tokenizer counts differently.
 

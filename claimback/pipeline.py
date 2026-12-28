@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from datetime import date
+from typing import Any
 
 from .clinical import remove_unsupported_claims, unsupported_claims
 from .config import make_retriever
@@ -23,6 +25,9 @@ from .models import (
 from .redact import redact
 from .retrieve import BaseRetriever, remark_codes_in
 from .states import states_in
+
+# Called as each step finishes or starts, with the step's name and what it produced.
+Progress = Callable[[str, dict[str, Any]], None]
 
 _CITATION = re.compile(r"\[(S\d+)\]")
 # Internal prompt tags that must never appear in a letter sent to an insurer.
@@ -234,7 +239,14 @@ def analyze(
     patient_notes: str | None = None,
     retriever: BaseRetriever | None = None,
     today: date | None = None,
+    progress: Progress | None = None,
 ) -> AnalysisResult:
+    """Run the whole pipeline. `progress`, if given, hears about each step as it happens.
+
+    The steps are "facts", "sources", "letter" (many times, with the unchecked letter so
+    far), "checking" and "revising". Anything it raises stops the analysis.
+    """
+    report: Progress = progress or (lambda step, data: None)
     if not text and document is None:
         raise ValueError("Provide denial text or a document.")
 
@@ -264,17 +276,23 @@ def analyze(
         adjustments += ground_codes(extraction, text)
         adjustments += ground_state(extraction, text)
     deadlines = compute_deadlines(extraction, today=today)
+    report("facts", {"extraction": extraction, "deadlines": deadlines})
     retriever = retriever or make_retriever()
     # Remark codes are read from the letter, not the model, so none can be made up.
     remarks = remark_codes_in(text) if text else []
     passages = retriever.for_denial(extraction, remark_codes=remarks)
+    report("sources", {"passages": passages})
     draft_args = dict(
         extraction=extraction,
         passages=passages,
         deadlines=deadlines,
         patient_notes=patient_notes,
     )
-    draft = llm.draft(**draft_args)
+    if progress is None:
+        draft = llm.draft(**draft_args)
+    else:
+        draft = llm.draft(**draft_args, on_letter=lambda text: progress("letter", {"text": text}))
+    report("checking", {})
 
     # Validator-driven repair: if a deterministic check fails, send the letter back
     # once with the exact problems, and keep the revision only if it is better.
@@ -288,6 +306,7 @@ def analyze(
     )
     problems = draft_problems(draft, passages, allowed, **checks)
     if problems:
+        report("revising", {})
         try:
             revised = llm.draft(**draft_args, feedback=revision_request(draft, problems))
         except RuntimeError:  # refusals, invalid local-model output, server errors

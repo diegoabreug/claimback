@@ -11,6 +11,8 @@ import json
 import os
 import urllib.error
 import urllib.request
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import Any, TypeVar
 
 from pydantic import BaseModel, ValidationError
@@ -18,6 +20,7 @@ from pydantic import BaseModel, ValidationError
 from .llm import DRAFT_SYSTEM, EXTRACT_SYSTEM, build_draft_prompt
 from .metrics import track_call
 from .models import AppealDraft, Deadline, DenialExtraction, Passage
+from .streaming import LetterStream, OnLetter
 
 DEFAULT_LOCAL_MODEL = "hermes3:8b"
 DEFAULT_HOST = "http://localhost:11434"
@@ -72,7 +75,8 @@ def ollama_host(host: str | None = None) -> str:
     return host if host.startswith("http") else f"http://{host}"
 
 
-def post_json(host: str, path: str, payload: dict[str, Any], timeout: float) -> dict[str, Any]:
+@contextmanager
+def _open(host: str, path: str, payload: dict[str, Any], timeout: float) -> Iterator[Any]:
     req = urllib.request.Request(
         f"{host}{path}",
         data=json.dumps(payload).encode("utf-8"),
@@ -80,7 +84,7 @@ def post_json(host: str, path: str, payload: dict[str, Any], timeout: float) -> 
     )
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
-            return json.loads(resp.read())
+            yield resp
     except urllib.error.HTTPError as e:
         detail = e.read().decode("utf-8", "replace")[:300]
         raise LocalModelError(f"Ollama returned {e.code}: {detail}") from e
@@ -88,6 +92,25 @@ def post_json(host: str, path: str, payload: dict[str, Any], timeout: float) -> 
         raise LocalModelError(
             f"Can't reach Ollama at {host}. Is it running? (`ollama serve`)"
         ) from e
+
+
+def post_json(host: str, path: str, payload: dict[str, Any], timeout: float) -> dict[str, Any]:
+    with _open(host, path, payload, timeout) as resp:
+        return json.loads(resp.read())
+
+
+def post_stream(
+    host: str, path: str, payload: dict[str, Any], timeout: float
+) -> Iterator[dict[str, Any]]:
+    """One JSON object per line, as Ollama sends them. The last has the token counts."""
+    with _open(host, path, payload, timeout) as resp:
+        for line in resp:
+            if not line.strip():
+                continue
+            part = json.loads(line)
+            if "error" in part:  # the status was already 200 when it went wrong
+                raise LocalModelError(f"Ollama returned an error: {str(part['error'])[:300]}")
+            yield part
 
 
 DEFAULT_EMBED_MODEL = "nomic-embed-text"
@@ -139,7 +162,25 @@ class OllamaClient:
     def _post(self, payload: dict[str, Any]) -> dict[str, Any]:
         return post_json(self.host, "/api/chat", payload, self.timeout)
 
-    def structured(self, *, system: str, user: str, schema: type[T], stage: str = "other") -> T:
+    def _post_streaming(self, payload: dict[str, Any], on_letter: OnLetter) -> dict[str, Any]:
+        """Like `_post`, and returns the same reply, but reports the letter on the way."""
+        letter, content = LetterStream(on_letter), ""
+        reply: dict[str, Any] = {}
+        for reply in post_stream(self.host, "/api/chat", payload, self.timeout):
+            piece = reply.get("message", {}).get("content", "")
+            content += piece
+            letter.add(piece)
+        return {**reply, "message": {"content": content}}
+
+    def structured(
+        self,
+        *,
+        system: str,
+        user: str,
+        schema: type[T],
+        stage: str = "other",
+        on_letter: OnLetter | None = None,
+    ) -> T:
         """One prompt, one schema-validated answer. Also used by the LLM judge."""
         payload = {
             "model": self.model,
@@ -148,7 +189,7 @@ class OllamaClient:
                 {"role": "user", "content": user},
             ],
             "format": output_schema(schema),
-            "stream": False,
+            "stream": on_letter is not None,
         }
         if self.think is not None:
             payload["think"] = self.think
@@ -159,7 +200,10 @@ class OllamaClient:
                 # One record per attempt, so a retry shows up in the metrics.
                 with track_call(stage, self.model) as call:
                     call.cost_usd = 0.0  # it runs on this machine
-                    reply = self._post(payload)
+                    if on_letter is None:
+                        reply = self._post(payload)
+                    else:
+                        reply = self._post_streaming(payload, on_letter)
                     call.input_tokens = reply.get("prompt_eval_count", 0)
                     call.output_tokens = reply.get("eval_count", 0)
                     content = reply.get("message", {}).get("content", "")
@@ -210,8 +254,13 @@ class OllamaClient:
         deadlines: list[Deadline],
         patient_notes: str | None = None,
         feedback: str | None = None,
+        on_letter: OnLetter | None = None,
     ) -> AppealDraft:
         user = build_draft_prompt(extraction, passages, deadlines, patient_notes, feedback)
         return self.structured(
-            system=DRAFT_SYSTEM, user=f"{user} Reply as JSON.", schema=AppealDraft, stage="draft"
+            system=DRAFT_SYSTEM,
+            user=f"{user} Reply as JSON.",
+            schema=AppealDraft,
+            stage="draft",
+            on_letter=on_letter,
         )
