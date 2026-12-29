@@ -25,6 +25,7 @@ from claimback.pipeline import (
     ensure_records_request,
     ground_codes,
     ground_dates,
+    ground_deadline,
 )
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -117,6 +118,37 @@ def test_ground_dates_drops_only_dates_missing_from_the_letter():
     assert dropped == ["dropped_ungrounded_appeal_deadline_stated"]
     assert ex.denial_date == date(2026, 11, 3)
     assert ex.appeal_deadline_stated is None
+
+
+@pytest.mark.parametrize(
+    ("notice", "stated", "kept"),
+    [
+        (date(2026, 11, 3), date(2026, 11, 3), False),  # the notice date itself
+        (date(2026, 11, 3), date(2026, 10, 1), False),  # e.g. the date of service
+        (date(2026, 11, 3), date(2026, 11, 4), True),
+        (None, date(2026, 11, 3), True),  # nothing to compare it with
+        (date(2026, 11, 3), None, True),
+    ],
+)
+def test_a_deadline_must_come_after_the_notice(notice, stated, kept):
+    ex = DenialExtraction(denial_reason_text="x", denial_date=notice, appeal_deadline_stated=stated)
+    assert ground_deadline(ex) == ([] if kept else ["dropped_deadline_not_after_notice"])
+    assert ex.appeal_deadline_stated == (stated if kept else None)
+
+
+def test_notice_date_reported_as_the_deadline_is_not_shown_as_passed():
+    class Confused(HeuristicClient):
+        def extract(self, **kw):
+            ex = super().extract(**kw)
+            ex.appeal_deadline_stated = ex.denial_date
+            return ex
+
+    letter = (ROOT / "samples" / "medical-necessity-mri.txt").read_text(encoding="utf-8")
+    result = analyze(Confused(), text=letter, today=date(2026, 3, 16))
+    assert "dropped_deadline_not_after_notice" in result.adjustments
+    # 180 days from the notice of March 2, and nothing that reads as "passed".
+    assert result.deadlines[0].due == date(2026, 8, 29)
+    assert all(d.days_left is None or d.days_left > 0 for d in result.deadlines)
 
 
 def test_ensure_claim_number_appends_to_re_line():

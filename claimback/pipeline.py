@@ -60,6 +60,19 @@ def ground_dates(extraction: DenialExtraction, source_text: str) -> list[str]:
     return dropped
 
 
+def ground_deadline(extraction: DenialExtraction) -> list[str]:
+    """Drop a stated deadline that isn't after the denial notice: it can't be one.
+
+    A model can pick the notice date itself, which is written in the letter and so passes
+    `ground_dates`. The patient would then read that a deadline months away has passed.
+    """
+    stated, notice = extraction.appeal_deadline_stated, extraction.denial_date
+    if stated and notice and stated <= notice:
+        extraction.appeal_deadline_stated = None
+        return ["dropped_deadline_not_after_notice"]
+    return []
+
+
 def _compact(value: str) -> str:
     return re.sub(r"[^A-Z0-9]", "", value.upper())
 
@@ -275,6 +288,7 @@ def analyze(
         adjustments += ground_dates(extraction, text)
         adjustments += ground_codes(extraction, text)
         adjustments += ground_state(extraction, text)
+    adjustments += ground_deadline(extraction)
     deadlines = compute_deadlines(extraction, today=today)
     report("facts", {"extraction": extraction, "deadlines": deadlines})
     retriever = retriever or make_retriever()
