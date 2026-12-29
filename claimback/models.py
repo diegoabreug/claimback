@@ -29,8 +29,8 @@ class DenialCategory(StrEnum):
     OTHER = "other"
 
 
-class DenialExtraction(BaseModel):
-    """Structured facts pulled from a denial letter or Explanation of Benefits."""
+class DenialFacts(BaseModel):
+    """Facts a model reads from a denial letter or Explanation of Benefits."""
 
     insurer: str | None = Field(None, description="Name of the insurance company or plan.")
     plan_type: PlanType = Field(
@@ -56,6 +56,16 @@ class DenialExtraction(BaseModel):
     is_urgent: bool = Field(
         False, description="True if the letter concerns ongoing or urgent care."
     )
+
+
+class DenialExtraction(DenialFacts):
+    """The facts plus the patient's state.
+
+    The state is separate because code reads it from the letter's text (`letter_state`).
+    Asking Hermes for it too made it misread other fields. A model is asked only when it
+    gets a file that no text could be read from.
+    """
+
     state: str | None = Field(
         None,
         description=(

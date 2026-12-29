@@ -1,4 +1,4 @@
-"""US state names and codes, and finding the states a denial letter mentions."""
+"""US state names and codes, and finding the state whose rules apply to a denial letter."""
 
 from __future__ import annotations
 
@@ -20,14 +20,29 @@ STATES: dict[str, str] = {
 }  # fmt: skip
 _BY_NAME = {name.lower(): code for code, name in STATES.items()}
 
-# Longest names first, so "West Virginia" is read whole, not as "Virginia".
-_NAME = re.compile(
-    r"\b(" + "|".join(sorted(map(re.escape, STATES.values()), key=len, reverse=True)) + r")\b",
-    re.IGNORECASE,
+# Longest names first, so "West Virginia" is read whole, not as "Virginia". A name may be
+# split over two lines, and "Washington, DC" is not the state of Washington.
+_STATE = (
+    "("
+    + "|".join(n.replace(" ", r"\s+") for n in sorted(STATES.values(), key=len, reverse=True))
+    + r")\b(?!,?\s+D\.?\s?C\b)"
 )
+_NAME = re.compile(r"\b" + _STATE, re.IGNORECASE)
 # A bare code is only trusted next to a ZIP code ("Austin, TX 78701"): codes such as
 # IN, OR and ME are also ordinary words.
-_CODE_ZIP = re.compile(r"\b([A-Z]{2})[ \t]+\d{5}(?:-\d{4})?\b")
+_CODE_ZIP = re.compile(r"\b([A-Z]{2})[ \t]+(\d{5})(?:-\d{4})?\b")
+# Federal offices that letters give for complaints (HHS, Labor, OPM, CMS). Their address
+# says nothing about the patient's state.
+_FEDERAL_ZIPS = {"20201", "20210", "20415", "21244"}
+# "Texas Department of Insurance", "Pennsylvania Insurance Department", "Washington State
+# Office of the Insurance Commissioner".
+_REGULATOR = re.compile(
+    r"\b"
+    + _STATE
+    + r"\s+(?:State\s+)?(?:Department|Division|Bureau|Office|Commissioner"
+    + r"|Insurance\s+(?:Department|Division|Bureau|Commissioner|Administration))\b",
+    re.IGNORECASE,
+)
 
 
 def normalize_state(value: str | None) -> str | None:
@@ -40,19 +55,27 @@ def normalize_state(value: str | None) -> str | None:
     return _BY_NAME.get(value.lower())
 
 
-def _mentions(text: str) -> list[tuple[int, str]]:
-    """(position, code) for every state written in `text`."""
-    found = [(m.start(), _BY_NAME[m.group(1).lower()]) for m in _NAME.finditer(text)]
-    found += [(m.start(), m.group(1)) for m in _CODE_ZIP.finditer(text) if m.group(1) in STATES]
-    return sorted(found)
+def _code(name: str) -> str:
+    return _BY_NAME[" ".join(name.lower().split())]
 
 
 def states_in(text: str) -> set[str]:
     """Codes of the states written in `text`, by full name or as a code next to a ZIP."""
-    return {code for _, code in _mentions(text)}
+    named = {_code(m.group(1)) for m in _NAME.finditer(text)}
+    addresses = {
+        m.group(1)
+        for m in _CODE_ZIP.finditer(text)
+        if m.group(1) in STATES and m.group(2) not in _FEDERAL_ZIPS
+    }
+    return named | addresses
 
 
-def first_state(text: str) -> str | None:
-    """The first state written in `text`, or None."""
-    mentions = _mentions(text)
-    return mentions[0][1] if mentions else None
+def letter_state(text: str) -> str | None:
+    """The state whose rules apply to this letter, or None if the letter doesn't settle it.
+
+    A state whose regulator is named wins over any address. When several states are left,
+    none is picked: the general rules are safer than another state's law.
+    """
+    regulators = {_code(m.group(1)) for m in _REGULATOR.finditer(text)}
+    candidates = regulators or states_in(text)
+    return candidates.pop() if len(candidates) == 1 else None

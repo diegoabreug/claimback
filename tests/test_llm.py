@@ -3,7 +3,7 @@ from types import SimpleNamespace
 import pytest
 
 from claimback.llm import FALLBACK_BETA, ClaudeClient, RefusalError, format_sources
-from claimback.models import AppealDraft, DenialExtraction, Passage
+from claimback.models import AppealDraft, DenialExtraction, DenialFacts, Passage
 
 
 class FakeMessages:
@@ -25,10 +25,10 @@ def client_returning(stop_reason="end_turn", parsed=None):
 def test_extract_sends_structured_request_with_fallbacks():
     parsed = DenialExtraction(denial_reason_text="x")
     claude, messages = client_returning(parsed=parsed)
-    assert claude.extract(text="Claim Number: ABC12345") is parsed
+    assert claude.extract(text="Claim Number: ABC12345") == parsed
     call = messages.calls[0]
     assert call["model"] == "claude-opus-5-5"
-    assert call["output_format"] is DenialExtraction
+    assert call["output_format"] is DenialFacts
     assert call["betas"] == [FALLBACK_BETA]
     assert call["fallbacks"] == "default"
     assert "<denial_letter>" in call["messages"][0]["content"][0]["text"]

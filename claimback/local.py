@@ -19,7 +19,7 @@ from pydantic import BaseModel, ValidationError
 
 from .llm import DRAFT_SYSTEM, EXTRACT_SYSTEM, build_draft_prompt
 from .metrics import track_call
-from .models import AppealDraft, Deadline, DenialExtraction, Passage
+from .models import AppealDraft, Deadline, DenialExtraction, DenialFacts, Passage
 from .streaming import LetterStream, OnLetter
 
 DEFAULT_LOCAL_MODEL = "hermes3:8b"
@@ -242,9 +242,10 @@ class OllamaClient:
         if not text:
             raise ValueError("Provide denial text.")
         user = f"<denial_letter>\n{text}\n</denial_letter>\n\nExtract the denial facts as JSON."
-        return self.structured(
-            system=EXTRACT_SYSTEM, user=user, schema=DenialExtraction, stage="extract"
+        facts = self.structured(
+            system=EXTRACT_SYSTEM, user=user, schema=DenialFacts, stage="extract"
         )
+        return DenialExtraction(**facts.model_dump())
 
     def draft(
         self,

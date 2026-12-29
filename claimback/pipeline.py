@@ -24,7 +24,7 @@ from .models import (
 )
 from .redact import redact
 from .retrieve import BaseRetriever, remark_codes_in
-from .states import states_in
+from .states import letter_state
 
 # Called as each step finishes or starts, with the step's name and what it produced.
 Progress = Callable[[str, dict[str, Any]], None]
@@ -86,14 +86,6 @@ def ground_codes(extraction: DenialExtraction, source_text: str) -> list[str]:
     if code and _compact(code) not in _compact(source_text):
         extraction.denial_reason_code = None
         return ["dropped_ungrounded_denial_reason_code"]
-    return []
-
-
-def ground_state(extraction: DenialExtraction, source_text: str) -> list[str]:
-    """Drop a state that is not written in the letter: it would route to the wrong rules."""
-    if extraction.state and extraction.state not in states_in(source_text):
-        extraction.state = None
-        return ["dropped_ungrounded_state"]
     return []
 
 
@@ -287,7 +279,8 @@ def analyze(
     if text and document is None:
         adjustments += ground_dates(extraction, text)
         adjustments += ground_codes(extraction, text)
-        adjustments += ground_state(extraction, text)
+        # Read by code, not the model: see DenialExtraction.
+        extraction.state = letter_state(text)
     adjustments += ground_deadline(extraction)
     deadlines = compute_deadlines(extraction, today=today)
     report("facts", {"extraction": extraction, "deadlines": deadlines})

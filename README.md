@@ -163,24 +163,23 @@ Current results (Hermes is the mean of 3 runs, 48 analyses):
 
 | Metric | Rules: dev | Rules: held-out | Hermes 3 8B: dev | Hermes 3 8B: held-out | Claude |
 |---|---|---|---|---|---|
-| Extraction accuracy (10 fields) | 95% | **72%** | 98% | **98%** | [pending](https://github.com/diegoabreug/claimback/issues/2) |
-| Denial category correct | 100% | 90% | 83% | 100% | pending |
-| Citations valid | 100% | 100% | 100% | 100% | pending |
-| First draft passed every check | 100% | 100% | 56% | 33% | pending |
-| Letter dates grounded | 100% | 100% | 100% | 97% | pending |
+| Extraction accuracy (10 fields) | 95% | **72%** | 100% | **99%** | [pending](https://github.com/diegoabreug/claimback/issues/2) |
+| Denial category correct | 100% | 90% | 100% | 100% | pending |
+| Citations valid | 100% | 100% | 94% | 97% | pending |
+| First draft passed every check | 100% | 100% | 28% | 47% | pending |
+| Letter dates grounded | 100% | 100% | 100% | 90% | pending |
 | No prompt leak | 100% | 100% | 100% | 100% | pending |
 | No patient-name leak in the letter | 100% | 100% | 100% | 100% | pending |
 | Patient name redacted before the model | 100% | 100% | 100% | 100% | pending |
 
-Hermes took ~646 s per run of 16 cases on an RTX 5050 laptop GPU; the rules take under a second.
+Hermes took ~646 s per run of 16 cases on an RTX 5050 laptop GPU; the rules take under a second. That time is from the previous 3-run session: the laptop slept during the latest one, so the `seconds` in its report are not a speed measurement.
 
 How to read this:
 
-- **The held-out set is the honest number.** The rule-based baseline was written against the dev letters and falls from 95% to 72% on layouts it hasn't seen. Hermes holds at 98%, which is the point of using a model.
-- **Extraction is stable; drafting isn't.** Extraction scores barely move between runs. Draft scores do: with byte-identical dev inputs, dev citations were 100% in one 3-run session and 78% in the next. They are 100% again here, after changes to the prompts and checks, so I don't read that as proof of a fix. GPU inference isn't perfectly deterministic and retries use a small temperature, so the eval supports `--runs`, the table shows the mean of 3, and the JSON report has every run.
-- **Fewer first drafts pass: 80% → 33% on held-out.** Since the last run, the checks also cover made-up clinical facts, doctors' names and member IDs, so more drafts fail them. I haven't measured how much of the drop each check explains. A failed draft is sent back once, and clinical claims that still aren't supported are replaced with a placeholder.
-- **Asking for one more field made two others worse.** Since the model also reports the patient's state, Hermes calls the experimental-therapy denial `other` (dev category 100% → 83%) and fills in a service date that isn't the date of service on one held-out letter (100% → 90%). Both happen in every run, and the code from just before that change gets both right.
-- **Remaining extraction misses:** those two, and the plan type on the OCR-noisy scan.
+- **The held-out set is the honest number.** The rule-based baseline was written against the dev letters and falls from 95% to 72% on layouts it hasn't seen. Hermes holds at 99%, which is the point of using a model.
+- **Extraction is stable; drafting isn't.** Extraction scores were identical in all 3 runs. Draft scores swing even when nothing changes: between the last two 3-run sessions, first drafts passing on dev went from 56% to 28%, although for 5 of the 6 dev letters the model was given the same facts and the same drafting request. GPU inference isn't perfectly deterministic and retries use a small temperature, so the eval supports `--runs`, the table shows the mean of 3, and the JSON report has every run. Small differences in the draft rows are noise.
+- **Most first drafts fail a check.** The checks cover citations, dates, prompt leaks, made-up clinical facts, doctors' names and member IDs. A failed draft is sent back once, and clinical claims that still aren't supported are replaced with a placeholder.
+- **Remaining extraction miss:** the plan type on the OCR-noisy scan.
 - **Text only.** Uploaded PDFs are turned into text before redaction, so they take the same path. Scans without OCR need the Claude provider; they'll be added to the held-out set with the Claude eval ([#2](https://github.com/diegoabreug/claimback/issues/2)).
 
 ### Letter quality: LLM-as-judge
@@ -299,7 +298,7 @@ Kept out of the index, the scores above are unchanged. [Tests](tests/test_remark
 
 #### State rules
 
-The extraction has a `state` field. A deterministic check drops it when that state isn't written in the letter, by full name or as a code next to a ZIP code, the same rule as for dates and reason codes. California, New York and Texas letters get their state's own section: independent medical review, external appeal or independent review, with deadlines and the regulator's helpline. Any other state gets the general state-insurance-department section. Sections for other states are filtered out, so a California letter never cites Texas rules. [Tests](tests/test_states.py) check this for every denial category. The eval letters don't come from CA, NY or TX, so this is checked by tests rather than by the labelled retrieval cases.
+Code finds the state in the letter's text ([`states.py`](claimback/states.py)), by full name or as a code next to a ZIP code. A state whose insurance regulator is named wins; if several states are left, none is used, because the general rules are safer than another state's law. Federal office addresses don't count. If the insurer's address is the only one in the letter, its state is used, which can be wrong for a patient who lives elsewhere. A model is asked for the state only when Claude gets a scan that no text could be read from. California, New York and Texas letters get their state's own section: independent medical review, external appeal or independent review, with deadlines and the regulator's helpline. Any other state gets the general state-insurance-department section. Sections for other states are filtered out, so a California letter never cites Texas rules. [Tests](tests/test_states.py) check this for every denial category. The eval letters don't come from CA, NY or TX, so this is checked by tests rather than by the labelled retrieval cases.
 
 #### BM25 vs. embeddings vs. hybrid
 
@@ -332,6 +331,7 @@ Each of these was found by the eval, fixed, and then measured again:
 | Local extraction scored 37%: grammar-constrained decoding let the model skip optional fields entirely. | Mark every schema field required, still allowing `null`. | 37% → 90% |
 | The model turned "within 60 days" into an invented deadline date. | Prompt rule, plus a deterministic check that drops any extracted date not written in the letter ([`ground_dates`](claimback/pipeline.py)). | Deadline field 33% → 100%; the check still drops an invented date in 3 of 6 letters |
 | On the MRI letter, Hermes gave the notice date as the appeal deadline. That date is written in the letter, so it passed the date check, and the page said the deadline had "passed" with 166 days left. | A second check that drops a stated deadline that isn't after the notice date ([`ground_deadline`](claimback/pipeline.py)). | Dropped on the letter that showed it, and the one real stated deadline on dev is kept. Deadline field on dev 83% → 100% |
+| Asking the model for the patient's state as well made Hermes misread two other fields, in every run: the experimental-therapy denial became `other`, and one held-out letter got a service date it doesn't have. | Stop asking: code reads the state from the letter ([`letter_state`](claimback/states.py)), and the extraction prompt is back to what it was. | Category on dev 83% → 100%; service date on held-out 90% → 100% |
 | Letters left out the claim number. | Ask for it in the "Re:" line, with a code fallback that inserts it. | Written by the model in 2/6 → 6/6 letters |
 | One letter made the model loop until Ollama aborted. | Retry with a small temperature and repeat penalty, and cap the output length. | 0 errors; run time 279 s → 114 s |
 | 9 of 16 Hermes letters invented clinical facts (a herniated disc "confirmed by MRI", failed NSAIDs), and a stricter prompt didn't stop it. | A deterministic check that sends unsupported clinical sentences back for revision, then replaces what's left with a placeholder ([`clinical.py`](claimback/clinical.py)). Built on the tuning letters, checked once on validation. | Agreement with hand grades: 12/12 tuning, 5/6 → 6/6 validation (LLM judge: 75% and 50%) |
@@ -346,7 +346,7 @@ Each of these was found by the eval, fixed, and then measured again:
 | B: + dates given written out, ready to copy | 83% | 100% | Year slips gone (one run had a runaway generation, now caught by the output cap) |
 | C: + validator-driven repair | 83% | 100% | If a citation, date or prompt-leak check fails, the letter is sent back once with the exact problems, and the revision is kept only if it's better |
 
-The repair step ([`draft_problems`](claimback/pipeline.py)) works with any model and costs nothing when the first draft passes. In these experiments Hermes 8B rarely improved its own letter when asked, so the citation gain came from the prompt changes. With the checks added since, it does better: in the latest eval, 18 of 28 revisions were better than the first draft and were kept. Every revision is recorded in `adjustments`, and the eval reports how often the first draft passed on its own.
+The repair step ([`draft_problems`](claimback/pipeline.py)) works with any model and costs nothing when the first draft passes. In these experiments Hermes 8B rarely improved its own letter when asked, so the citation gain came from the prompt changes. With the checks added since, it does better: in the latest eval, 17 of 29 revisions were better than the first draft and were kept. Every revision is recorded in `adjustments`, and the eval reports how often the first draft passed on its own.
 
 Every fix applied to model output is recorded in the API response (`adjustments`) and shown in the UI, so a patient can see what ClaimBack corrected.
 

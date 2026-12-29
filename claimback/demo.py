@@ -20,7 +20,6 @@ from .models import (
     Passage,
     PlanType,
 )
-from .states import first_state
 from .streaming import OnLetter
 
 _PLAN_RULES: list[tuple[PlanType, tuple[str, ...]]] = [
@@ -101,7 +100,6 @@ class HeuristicClient:
             denial_reason_text=reason.group(1).strip() if reason else "Reason not stated.",
             appeal_deadline_stated=_labelled_date(text, "appeal by", "must be received by"),
             is_urgent=any(k in low for k in ("inpatient", "ongoing treatment", "urgent")),
-            state=first_state(text),
         )
 
     def draft(
