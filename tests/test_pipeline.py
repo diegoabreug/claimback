@@ -16,12 +16,16 @@ from claimback.evaluation import (
 )
 from claimback.models import AppealDraft, DenialExtraction, Passage
 from claimback.pipeline import (
+    DATE_PLACEHOLDER,
+    LETTER_DATE_PLACEHOLDER,
     RECORDS_REQUEST,
+    STEP_DATE_PLACEHOLDER,
     analyze,
     asks_for_records,
     check_citations,
     draft_problems,
     ensure_claim_number,
+    ensure_grounded_dates,
     ensure_records_request,
     ground_codes,
     ground_dates,
@@ -187,6 +191,80 @@ def test_pipeline_records_adjustments():
 
 def test_dates_in_reads_ordinals():
     assert dates_in("services on January 6th, 2023") == {date(2023, 1, 6)}
+
+
+@pytest.mark.parametrize(
+    "written", ["July 29, 2023", "July 29th, 2023", "07/29/2023", "07/29/23", "2023-07-29"]
+)
+def test_unsupported_dates_become_placeholders(written):
+    draft = AppealDraft(letter=f"Service on {written}, denied August 28, 2026 [S1].")
+    assert ensure_grounded_dates(draft, {date(2026, 8, 28)}) == ["replaced_unsupported_dates"]
+    assert draft.letter == f"Service on {DATE_PLACEHOLDER}, denied August 28, 2026 [S1]."
+
+
+@pytest.mark.parametrize("prefix", ["", "Date: "])
+def test_an_unsupported_date_on_its_own_line_is_the_letters_date(prefix):
+    draft = AppealDraft(letter=f"[YOUR NAME]\n{prefix}October 1, 2023\n\nDear Appeals,")
+    ensure_grounded_dates(draft, set())
+    assert draft.letter == f"[YOUR NAME]\n{prefix}{LETTER_DATE_PLACEHOLDER}\n\nDear Appeals,"
+
+
+def test_a_made_up_deadline_in_the_next_steps_is_replaced():
+    real = "File your appeal by February 24, 2027."
+    draft = AppealDraft(
+        letter="Dear Appeals,", next_steps=[real, "Ask for review by April 13, 2027"]
+    )
+    allowed = {date(2027, 2, 24)}
+    assert ensure_grounded_dates(draft, allowed) == ["replaced_unsupported_step_dates"]
+    assert draft.next_steps == [real, f"Ask for review by {STEP_DATE_PLACEHOLDER}"]
+
+
+def test_supported_dates_are_left_alone():
+    letter = "Service on 08/28/26. Appeal by February 24, 2027."
+    draft = AppealDraft(letter=letter)
+    assert ensure_grounded_dates(draft, {date(2026, 8, 28), date(2027, 2, 24)}) == []
+    assert draft.letter == letter
+
+
+class WritesDate(HeuristicClient):
+    """Puts the same sentence with a date in every draft, the revision included."""
+
+    def __init__(self, sentence):
+        self.sentence = sentence
+
+    def draft(self, **kw):
+        d = super().draft(**kw)
+        d.letter = f"{self.sentence}\n\n{d.letter}"
+        return d
+
+
+def test_a_date_the_revision_did_not_fix_never_reaches_the_letter():
+    text = (ROOT / "samples" / "coding-error-eob.txt").read_text(encoding="utf-8")
+    result = analyze(WritesDate("I was seen on July 29, 2023."), text=text)
+    assert "revision_rejected" in result.adjustments
+    assert "replaced_unsupported_dates" in result.adjustments
+    assert f"I was seen on {DATE_PLACEHOLDER}." in result.draft.letter
+    scores = score_draft(result, source_text=text)
+    assert scores["letter_dates_grounded"] and not scores["model_dates_grounded"]
+
+
+def test_dates_from_the_patients_notes_are_kept():
+    text = (ROOT / "samples" / "coding-error-eob.txt").read_text(encoding="utf-8")
+    sentence = "I called the insurer on March 3, 2026."
+    result = analyze(WritesDate(sentence), text=text, patient_notes=sentence)
+    assert "replaced_unsupported_dates" not in result.adjustments
+    assert sentence in result.draft.letter
+
+
+def test_dates_from_the_sources_are_kept():
+    text = (ROOT / "samples" / "held-out" / "bilingual-surprise-anesthesia.txt").read_text(
+        encoding="utf-8"
+    )
+    sentence = "This protection has applied since January 1, 2022."
+    result = analyze(WritesDate(sentence), text=text)
+    assert any(date(2022, 1, 1) in dates_in(p.text) for p in result.passages)
+    assert sentence in result.draft.letter
+    assert score_draft(result, source_text=text)["letter_dates_grounded"]
 
 
 def test_score_draft_flags_invented_dates_and_prompt_leaks():

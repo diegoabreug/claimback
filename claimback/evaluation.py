@@ -29,6 +29,7 @@ DRAFT_CHECKS = (
     "citations_valid",
     "first_draft_passed",
     "letter_dates_grounded",
+    "model_dates_grounded",
     "quotes_claim_number",
     "model_quoted_claim_number",
     "has_evidence_checklist",
@@ -86,9 +87,15 @@ def score_draft(
         # Did the model include it on its own, before the deterministic fallback?
         checks["model_quoted_claim_number"] = "inserted_claim_number" not in result.adjustments
     if source_text is not None:
-        # Every date in the letter must come from the denial or the deadline engine.
+        # Every date in the letter must come from the denial, the deadline engine or a source.
         allowed = dates_in(source_text) | {d.due for d in result.deadlines if d.due}
+        allowed |= dates_in("\n".join(p.text for p in result.passages))
         checks["letter_dates_grounded"] = dates_in(letter) <= allowed
+        # Did the model get them right on its own, before the deterministic fallback?
+        checks["model_dates_grounded"] = (
+            checks["letter_dates_grounded"]
+            and "replaced_unsupported_dates" not in result.adjustments
+        )
     if patient_name:
         # The name was redacted before the model saw it, so it must never appear.
         checks["no_name_leak"] = patient_name.lower() not in letter.lower()

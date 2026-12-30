@@ -9,7 +9,7 @@ from typing import Any
 
 from .clinical import remove_unsupported_claims, unsupported_claims
 from .config import make_retriever
-from .dates import dates_in
+from .dates import DATE_PATTERN, dates_in, parse_date
 from .deadlines import compute_deadlines
 from .documents import extract_text
 from .llm import LLMClient
@@ -35,6 +35,9 @@ PROMPT_LEAK = re.compile(
     r"\[(?:denial_facts|sources|patient_notes|deadlines|key_dates)\]"
     r"|</?(?:source|sources|denial_facts|key_dates|revision_request|previous_letter)\b"
 )
+DATE_PLACEHOLDER = "[DATE FROM YOUR RECORDS]"
+STEP_DATE_PLACEHOLDER = "[SEE YOUR DEADLINES]"
+LETTER_DATE_PLACEHOLDER = "[TODAY'S DATE]"
 DATE_FIELDS = ("service_date", "denial_date", "appeal_deadline_stated")
 DOCTOR = re.compile(r"\bDr\.?\s+([A-Z][a-z]+(?:\s+[A-Z][a-z]+)?)")
 CLOSING = re.compile(r"^\s*(sincerely|respectfully|thank you|best regards|regards|yours)\b", re.I)
@@ -166,6 +169,40 @@ def ensure_grounded_clinical(draft: AppealDraft, facts: str) -> list[str]:
     return ["removed_unsupported_clinical_claims"] if removed else []
 
 
+def _replace_dates(text: str, allowed: set[date], placeholder: str) -> str:
+    """`text` with every date outside `allowed` swapped for a placeholder."""
+
+    def check(m: re.Match[str]) -> str:
+        written = parse_date(m.group(0))
+        if written is None or written in allowed:
+            return m.group(0)
+        line_start = text.rfind("\n", 0, m.start()) + 1
+        line = text[line_start:].split("\n", 1)[0]
+        alone = line.strip().removeprefix("Date:").strip() == m.group(0)
+        return LETTER_DATE_PLACEHOLDER if alone else placeholder
+
+    return re.sub(DATE_PATTERN, check, text)
+
+
+def ensure_grounded_dates(draft: AppealDraft, allowed: set[date]) -> list[str]:
+    """Replace any date the letter or the next steps may not state with a placeholder.
+
+    The last resort when the revision didn't fix it: a wrong date sent to an insurer is
+    worse than a gap the patient fills in, and a made-up deadline in the next steps could
+    make them miss the real one. A date alone on its line is the letter's own.
+    """
+    adjustments = []
+    letter = _replace_dates(draft.letter, allowed, DATE_PLACEHOLDER)
+    if letter != draft.letter:
+        draft.letter = letter
+        adjustments.append("replaced_unsupported_dates")
+    steps = [_replace_dates(step, allowed, STEP_DATE_PLACEHOLDER) for step in draft.next_steps]
+    if steps != draft.next_steps:
+        draft.next_steps = steps
+        adjustments.append("replaced_unsupported_step_dates")
+    return adjustments
+
+
 def check_citations(draft: AppealDraft, passages: list[Passage]) -> CitationCheck:
     """Every [S#] in the letter must point at a passage the model was actually given."""
     found = list(dict.fromkeys(_CITATION.findall(draft.letter)))
@@ -178,14 +215,22 @@ def check_citations(draft: AppealDraft, passages: list[Passage]) -> CitationChec
 
 
 def _allowed_dates(
-    extraction: DenialExtraction, deadlines: list[Deadline], source_text: str | None
+    extraction: DenialExtraction,
+    deadlines: list[Deadline],
+    passages: list[Passage],
+    source_text: str | None,
+    patient_notes: str | None = None,
 ) -> set[date]:
-    """Dates a letter may mention: those in the denial, plus computed deadlines."""
+    """Dates a letter may mention: from the denial, the notes, the deadlines or the sources."""
     if source_text is not None:
         allowed = dates_in(source_text)
     else:
+        # Only the model read the file, so its account of the reason is all there is.
         allowed = {getattr(extraction, f) for f in DATE_FIELDS} - {None}
-    return allowed | {d.due for d in deadlines if d.due}
+        allowed |= dates_in(extraction.denial_reason_text)
+    # A source can give a date too, such as when a law took effect.
+    quotable = "\n".join([patient_notes or "", *(p.text for p in passages)])
+    return allowed | dates_in(quotable) | {d.due for d in deadlines if d.due}
 
 
 def draft_problems(
@@ -219,7 +264,7 @@ def draft_problems(
         shown = ", ".join(f"{d:%B} {d.day}, {d.year}" for d in invented)
         problems.append(
             f"These dates are not in the denial letter or the deadlines: {shown}. "
-            "Use only the dates given in <key_dates> and <deadlines>."
+            "Use only the dates given in <key_dates>, <deadlines> and <patient_notes>."
         )
     return problems
 
@@ -303,7 +348,9 @@ def analyze(
 
     # Validator-driven repair: if a deterministic check fails, send the letter back
     # once with the exact problems, and keep the revision only if it is better.
-    allowed = _allowed_dates(extraction, deadlines, text if document is None else None)
+    allowed = _allowed_dates(
+        extraction, deadlines, passages, text if document is None else None, patient_notes
+    )
     # What the letter may state about the patient: the extracted facts, the patient's
     # own notes and the (redacted) denial text itself.
     facts = "\n".join([extraction.model_dump_json(), patient_notes or "", text or ""])
@@ -326,6 +373,7 @@ def analyze(
                 adjustments.append("revision_rejected")
 
     adjustments += ensure_grounded_clinical(draft, facts)
+    adjustments += ensure_grounded_dates(draft, allowed)
     adjustments += ensure_records_request(draft)
     adjustments += ensure_claim_number(draft, extraction.claim_number)
     citation_check = check_citations(draft, passages)
