@@ -353,7 +353,7 @@ Every fix applied to model output is recorded in the API response (`adjustments`
 
 ## Latency, tokens and cost
 
-Every analysis logs one JSON line: total time, then stage, model, seconds, tokens, estimated cost and error for each model call. `GET /api/metrics` sums them up ([`metrics.py`](claimback/metrics.py)).
+Every analysis logs one JSON line: total time, then stage, model, seconds, tokens (including those read from and written to the prompt cache), estimated cost and error for each model call. `GET /api/metrics` sums them up ([`metrics.py`](claimback/metrics.py)).
 
 **No patient data is logged.** A record only has fields for numbers, model and stage names, and exception class names. Error messages are left out because they can quote the letter. [A test](tests/test_metrics.py) runs letters with a name, claim number and diagnosis through successful and failing analyses, and checks that none of them reach the logs or the summary.
 
@@ -370,6 +370,17 @@ The calls show where the time goes. The two letters that needed a single draft t
 The web page streams the letter, so the wait feels shorter than these totals: on two of the letters (2026-12-28), the first words appeared after 9 to 10 s, and the finished letter after 33 to 35 s.
 
 **Claude is not measured yet** ([#2](https://github.com/diegoabreug/claimback/issues/2)). At Claude Opus 5.5's list price ($4 per million input tokens, $20 per million output), the token counts above would cost about $0.04 a letter. Expect more in practice: Claude's thinking is billed as output, and its tokenizer counts differently.
+
+**Prompt caching.** The sources can't be cached across letters: each letter gets its own six, and no source was picked for all six sample letters. What does repeat is the whole drafting prompt when a letter is sent back for a revision. So Claude's drafting call caches that prompt, and the revision request goes after it. The instructions have their own cache point, which other letters can reuse within five minutes if it reaches the model's minimum size (512 tokens on Opus 5.5).
+
+The first call pays 25% extra to write the cache, and on Opus 5.5 a revision reads it back at 5% of the price. These figures are calculated from list prices, not measured, and cover the repeated prompt only:
+
+| | Without cache | With cache | Difference |
+|---|---|---|---|
+| Letter with one draft | 1.00x | 1.25x | 25% more |
+| Letter with a revision | 2.00x | 1.30x | 35% less |
+
+Caching pays off once more than about 26% of letters need a revision. For a prompt of about 1,500 tokens, that is $0.0015 more for a single draft and $0.0042 less with a revision, so it is a small saving next to the output tokens. Hermes needs a revision for more than half of its letters. Claude's rate, its real hit rate and the effect on latency are still to be measured ([#2](https://github.com/diegoabreug/claimback/issues/2)). `cache_hit_rate` in the logs and in `/api/metrics` is the share of prompt tokens read from the cache.
 
 Costs are estimates from a price table in the code, and a model missing from it is reported under `unpriced_calls` instead of counting as free. The totals live in memory: they restart with the server, and each worker process keeps its own. The endpoint has no login, so put it behind one on a public deployment.
 

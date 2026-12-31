@@ -126,6 +126,10 @@ def format_sources(passages: list[Passage]) -> str:
     )
 
 
+def format_revision(feedback: str) -> str:
+    return f"<revision_request>\n{feedback}\n</revision_request>"
+
+
 def build_draft_prompt(
     extraction: DenialExtraction,
     passages: list[Passage],
@@ -159,8 +163,13 @@ def build_draft_prompt(
             "Draft the appeal. Cite the sources inline as [S1], [S2] and so on, after each "
             f"statement they support. Available ids: {', '.join(p.id for p in passages)}.",
         ]
-        + ([f"<revision_request>\n{feedback}\n</revision_request>"] if feedback else [])
+        + ([format_revision(feedback)] if feedback else [])
     )
+
+
+def _cached(text: str) -> dict[str, Any]:
+    """A text block that ends a cached prefix: everything up to here can be reused."""
+    return {"type": "text", "text": text, "cache_control": {"type": "ephemeral"}}
 
 
 def _record_usage(call: ModelCall, response: Any) -> None:
@@ -168,6 +177,7 @@ def _record_usage(call: ModelCall, response: Any) -> None:
 
     When a model declines and a fallback answers, `usage.iterations` lists every attempt.
     Each is billed at its own model's price, and `usage` alone would miss the first one.
+    The API's `input_tokens` leaves out the cached part, so it is added back here.
     """
     usage = getattr(response, "usage", None)
     if usage is None:
@@ -175,10 +185,23 @@ def _record_usage(call: ModelCall, response: Any) -> None:
     call.model = getattr(response, "model", None) or call.model
     costs = []
     for attempt in getattr(usage, "iterations", None) or [usage]:
-        call.input_tokens += attempt.input_tokens
+        read = getattr(attempt, "cache_read_input_tokens", None) or 0
+        written = getattr(attempt, "cache_creation_input_tokens", None) or 0
+        prompt = attempt.input_tokens + read + written
+        call.input_tokens += prompt
+        call.cache_read_tokens += read
+        call.cache_write_tokens += written
         call.output_tokens += attempt.output_tokens
         model = getattr(attempt, "model", None) or call.model
-        costs.append(estimate_cost(model, attempt.input_tokens, attempt.output_tokens))
+        costs.append(
+            estimate_cost(
+                model,
+                prompt,
+                attempt.output_tokens,
+                cache_read_tokens=read,
+                cache_write_tokens=written,
+            )
+        )
     call.cost_usd = None if None in costs else sum(costs)
 
 
@@ -199,7 +222,7 @@ class ClaudeClient:
     def _parse(
         self,
         *,
-        system: str,
+        system: str | list[dict[str, Any]],
         content: list[dict[str, Any]],
         schema: type[T],
         effort: str,
@@ -211,7 +234,7 @@ class ClaudeClient:
     def _parse_tracked(
         self,
         call: ModelCall,
-        system: str,
+        system: str | list[dict[str, Any]],
         content: list[dict[str, Any]],
         schema: type[T],
         effort: str,
@@ -234,7 +257,9 @@ class ClaudeClient:
             raise RuntimeError("The model returned no structured output.")
         return response.parsed_output
 
-    def _stream_draft(self, prompt: str, on_letter: OnLetter) -> AppealDraft:
+    def _stream_draft(
+        self, system: list[dict[str, Any]], content: list[dict[str, Any]], on_letter: OnLetter
+    ) -> AppealDraft:
         """The drafting call, reporting the letter as it is written.
 
         The schema is sent by hand rather than as the SDK's `output_format`, which parses
@@ -246,8 +271,8 @@ class ClaudeClient:
             with self.client.beta.messages.stream(
                 model=self.model,
                 max_tokens=16000,
-                system=DRAFT_SYSTEM,
-                messages=[{"role": "user", "content": [{"type": "text", "text": prompt}]}],
+                system=system,
+                messages=[{"role": "user", "content": content}],
                 output_config={"effort": "high", "format": schema},
                 betas=[FALLBACK_BETA],
                 fallbacks="default",
@@ -307,12 +332,19 @@ class ClaudeClient:
         feedback: str | None = None,
         on_letter: OnLetter | None = None,
     ) -> AppealDraft:
-        prompt = build_draft_prompt(extraction, passages, deadlines, patient_notes, feedback)
+        # The sources and facts differ for every letter, but a revision sends the same ones
+        # again. Its feedback goes in a block of its own, after the cached part, so the
+        # second call reads the first call's prompt from the cache. The instructions are
+        # the same for every letter and get their own cache point.
+        system = [_cached(DRAFT_SYSTEM)]
+        content = [_cached(build_draft_prompt(extraction, passages, deadlines, patient_notes))]
+        if feedback:
+            content.append({"type": "text", "text": format_revision(feedback)})
         if on_letter is not None:
-            return self._stream_draft(prompt, on_letter)
+            return self._stream_draft(system, content, on_letter)
         return self._parse(
-            system=DRAFT_SYSTEM,
-            content=[{"type": "text", "text": prompt}],
+            system=system,
+            content=content,
             schema=AppealDraft,
             effort="high",
             stage="draft",

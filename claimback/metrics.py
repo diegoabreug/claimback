@@ -27,25 +27,43 @@ log = logging.getLogger(__name__)
 P = ParamSpec("P")
 R = TypeVar("R")
 
-# USD per million tokens (input, output), checked 2026-12-26:
+# USD per million tokens (input, cache read, output), checked 2026-12-31:
 # https://platform.claude.com/docs/en/about-claude/pricing
 PRICES = {
-    "claude-opus-5-6": (4.00, 20.00),
-    "claude-opus-5-5": (4.00, 20.00),
-    "claude-opus-5": (5.00, 25.00),
-    "claude-opus-4-8": (5.00, 25.00),
-    "claude-sonnet-5-6": (2.00, 10.00),
-    "claude-sonnet-5-5": (2.00, 10.00),
-    "claude-sonnet-5": (2.00, 10.00),
+    "claude-opus-5-6": (4.00, 0.20, 20.00),
+    "claude-opus-5-5": (4.00, 0.20, 20.00),
+    "claude-opus-5": (5.00, 0.50, 25.00),
+    "claude-opus-4-8": (5.00, 0.50, 25.00),
+    "claude-sonnet-5-6": (2.00, 0.10, 10.00),
+    "claude-sonnet-5-5": (2.00, 0.10, 10.00),
+    "claude-sonnet-5": (2.00, 0.20, 10.00),
 }
+# Writing to the 5-minute cache costs this many times the input price, on every model.
+CACHE_WRITE_MULTIPLIER = 1.25
 
 
-def estimate_cost(model: str, input_tokens: int, output_tokens: int) -> float | None:
-    """List-price cost in USD, or None when the model's price isn't in the table."""
+def estimate_cost(
+    model: str,
+    input_tokens: int,
+    output_tokens: int,
+    *,
+    cache_read_tokens: int = 0,
+    cache_write_tokens: int = 0,
+) -> float | None:
+    """List-price cost in USD, or None when the model's price isn't in the table.
+
+    `input_tokens` is the whole prompt, including the part read from or written to the cache.
+    """
     if model not in PRICES:
         return None
-    price_in, price_out = PRICES[model]
-    return (input_tokens * price_in + output_tokens * price_out) / 1_000_000
+    price_in, price_read, price_out = PRICES[model]
+    uncached = input_tokens - cache_read_tokens - cache_write_tokens
+    return (
+        uncached * price_in
+        + cache_read_tokens * price_read
+        + cache_write_tokens * price_in * CACHE_WRITE_MULTIPLIER
+        + output_tokens * price_out
+    ) / 1_000_000
 
 
 @dataclass
@@ -53,7 +71,9 @@ class ModelCall:
     stage: str
     model: str
     seconds: float = 0.0
-    input_tokens: int = 0
+    input_tokens: int = 0  # the whole prompt, cached or not
+    cache_read_tokens: int = 0
+    cache_write_tokens: int = 0
     output_tokens: int = 0
     cost_usd: float | None = None
     error: str | None = None
@@ -79,8 +99,14 @@ def _rounded(value: Any) -> Any:
 
 
 def _totals(calls: list[ModelCall]) -> dict[str, Any]:
+    prompt = sum(c.input_tokens for c in calls)
+    read = sum(c.cache_read_tokens for c in calls)
     return {
-        "input_tokens": sum(c.input_tokens for c in calls),
+        "input_tokens": prompt,
+        "cache_read_tokens": read,
+        "cache_write_tokens": sum(c.cache_write_tokens for c in calls),
+        # Share of all prompt tokens that came from the cache.
+        "cache_hit_rate": round(read / prompt, 3) if prompt else None,
         "output_tokens": sum(c.output_tokens for c in calls),
         # Unknown prices are counted, not treated as free.
         "cost_usd": round(sum(c.cost_usd or 0.0 for c in calls), 6),

@@ -55,5 +55,7 @@ exception in the worker thread, which closes the connection to the model.
 
 - Model: `claude-opus-5-5` by default, overridable with `CLAIMBACK_MODEL`.
 - Extraction runs at `effort: low`; drafting at `effort: high`.
+- The drafting prompt is cached for five minutes, so a revision reuses it. The revision request
+  goes after the cached part, and a test checks that both calls start with the same prompt.
 - Server-side fallbacks are enabled, so a policy decline is retried on a fallback model inside
   the same call. A remaining refusal raises `RefusalError`, and the API returns a 422.

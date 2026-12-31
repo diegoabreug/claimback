@@ -107,6 +107,32 @@ def test_fallback_attempts_are_all_counted_at_their_own_price(records):
     assert call["cost_usd"] == pytest.approx(0.005 + 0.010)
 
 
+def test_cached_tokens_are_logged_and_priced(records, fresh):
+    # The first draft doesn't cite anything, so it is sent back: the second drafting call
+    # reads what the first one wrote. The API's input_tokens leaves both parts out.
+    uncited = {**DRAFT, "letter": "Re: ZZ-998877. I appeal.", "cited_ids": []}
+    llm = claude(
+        reply(DenialExtraction(**EXTRACTION), usage(1000, 0)),
+        reply(AppealDraft(**uncited), usage(0, 0, cache_creation_input_tokens=2000)),
+        reply(AppealDraft(**DRAFT), usage(500, 0, cache_read_input_tokens=2000)),
+    )
+    analyze(llm, text=LETTER)
+    (record,) = records()
+    _, first, second = record["calls"]
+    assert (first["input_tokens"], first["cache_write_tokens"]) == (2000, 2000)
+    assert (second["input_tokens"], second["cache_read_tokens"]) == (2500, 2000)
+    assert first["cost_usd"] == pytest.approx(2000 * 5.00 / 1e6)
+    assert second["cost_usd"] == pytest.approx((500 * 4.00 + 2000 * 0.20) / 1e6)
+    assert record["cache_hit_rate"] == round(2000 / 5500, 3)
+    draft_stage = fresh.summary()["model_calls"][0]
+    assert draft_stage["stage"] == "draft"
+    assert draft_stage["cache_hit_rate"] == round(2000 / 4500, 3)
+
+
+def test_no_tokens_means_no_hit_rate(fresh):
+    assert fresh.summary()["cache_hit_rate"] is None
+
+
 def test_unknown_prices_are_reported_not_treated_as_free(records):
     assert estimate_cost("claude-future-9", 1000, 1000) is None
     llm = claude(

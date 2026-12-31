@@ -158,6 +158,15 @@ def claude():
     class Handler(BaseHTTPRequestHandler):
         def do_POST(self):
             requests.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+            if not requests[-1].get("stream"):
+                message = claude_events([])[0]["message"]
+                content = [{"type": "text", "text": draft_json()}]
+                body = json.dumps({**message, "content": content, "stop_reason": "end_turn"})
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(body.encode())
+                return
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")
             self.end_headers()
@@ -189,6 +198,25 @@ def test_claude_streams_the_letter(claude):
     assert sent["output_config"]["effort"] == "high"
     assert sent["output_config"]["format"]["type"] == "json_schema"
     assert "letter" in sent["output_config"]["format"]["schema"]["properties"]
+
+
+def test_a_revision_repeats_the_cached_prompt_exactly(claude):
+    """The cache only matches an identical start, and one different byte would miss it.
+
+    The first draft is streamed and the revision isn't, so they take different SDK paths.
+    """
+    client, script, requests = claude
+    script += claude_events(text_block(0, draft_json()))
+    client.draft(**DRAFT_ARGS, on_letter=lambda _: None)
+    client.draft(**DRAFT_ARGS, feedback="Cite a source.")
+    first, revision = requests
+    (prompt,) = first["messages"][0]["content"]
+    same_prompt, request = revision["messages"][0]["content"]
+    assert same_prompt == prompt
+    assert prompt["cache_control"] == first["system"][0]["cache_control"] == {"type": "ephemeral"}
+    assert "Cite a source." in request["text"] and "cache_control" not in request
+    for part in ("model", "system", "output_config"):
+        assert json.dumps(first[part]) == json.dumps(revision[part])
 
 
 def test_claude_fallback_partway_through_replaces_the_unfinished_letter(claude):
