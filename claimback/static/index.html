@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ClaimBack: appeal a denied health insurance claim</title>
+<title data-i18n="title">ClaimBack: appeal a denied health insurance claim</title>
 <style>
   :root {
     --bg: #f6f5f1; --panel: #fff; --ink: #1d2321; --muted: #5f6b66; --line: #e2e0d8;
@@ -17,7 +17,8 @@
   * { box-sizing: border-box; }
   body { margin: 0; font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); }
   header, main, footer { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
-  header { padding-top: 40px; }
+  header { padding-top: 40px; position: relative; }
+  #lang { position: absolute; top: 40px; right: 20px; padding: 6px 12px; font-size: .9rem; }
   h1 { font-size: 2rem; margin: 0 0 6px; letter-spacing: -0.02em; }
   h2 { font-size: 1.05rem; margin: 0 0 12px; }
   .lede { color: var(--muted); margin: 0 0 28px; max-width: 640px; }
@@ -71,26 +72,27 @@
 <body>
 <header>
   <h1>ClaimBack</h1>
-  <p class="lede">Paste or upload a health insurance denial. ClaimBack pulls out the key facts,
-    works out your appeal deadlines, and drafts an appeal letter grounded in cited appeal rules.
+  <button type="button" id="lang" lang="es">Español</button>
+  <p class="lede"><span data-i18n="lede">Paste or upload a health insurance denial. ClaimBack pulls out the key facts,
+    works out your appeal deadlines, and drafts an appeal letter grounded in cited appeal rules.</span>
     <span id="mode" class="badge" hidden></span></p>
 </header>
 
 <main>
   <section class="panel">
     <form id="form">
-      <label for="text">Denial letter or Explanation of Benefits</label>
-      <textarea id="text" name="text" placeholder="Paste the text of your denial letter here..."></textarea>
+      <label for="text" data-i18n="form.text">Denial letter or Explanation of Benefits</label>
+      <textarea id="text" name="text" data-i18n-placeholder="form.text_hint" placeholder="Paste the text of your denial letter here..."></textarea>
       <div class="row">
         <input type="file" id="file" name="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt">
-        <button type="button" id="sample">Load a sample denial</button>
+        <button type="button" id="sample" data-i18n="form.sample">Load a sample denial</button>
       </div>
-      <label for="notes" style="margin-top:16px">Anything the letter doesn't say? <span class="hint">(optional)</span></label>
-      <textarea id="notes" name="notes" class="notes"
+      <label for="notes" style="margin-top:16px"><span data-i18n="form.notes">Anything the letter doesn't say?</span> <span class="hint" data-i18n="form.optional">(optional)</span></label>
+      <textarea id="notes" name="notes" class="notes" data-i18n-placeholder="form.notes_hint"
         placeholder="e.g. I did 8 weeks of physical therapy before the MRI and the pain got worse."></textarea>
       <div class="row">
-        <button class="primary" id="go" type="submit">Analyze and draft my appeal</button>
-        <span class="hint">Names, member IDs, SSNs and contact details in pasted text are redacted before anything is sent to the AI.</span>
+        <button class="primary" id="go" type="submit" data-i18n="form.go">Analyze and draft my appeal</button>
+        <span class="hint" data-i18n="form.privacy">Names, member IDs, SSNs and contact details in pasted text are redacted before anything is sent to the AI.</span>
       </div>
       <div id="error" class="error" hidden></div>
     </form>
@@ -103,64 +105,90 @@
 
   <div id="results" hidden>
     <section class="panel">
-      <h2>What the letter says</h2>
+      <h2 data-i18n="facts.heading">What the letter says</h2>
       <div class="grid" id="facts"></div>
       <p class="hint" id="reason" style="margin-bottom:0"></p>
     </section>
 
     <div class="two">
       <section class="panel">
-        <h2>Your deadlines</h2>
+        <h2 data-i18n="deadlines.heading">Your deadlines</h2>
         <div id="deadlines"></div>
       </section>
       <section class="panel" id="todo">
-        <h2>Evidence to gather</h2>
-        <ul class="clean" id="evidence"></ul>
-        <h2 style="margin-top:18px">Next steps</h2>
-        <ul class="clean" id="steps"></ul>
+        <h2 data-i18n="todo.evidence">Evidence to gather</h2>
+        <ul class="clean" id="evidence" lang="en"></ul>
+        <h2 style="margin-top:18px" data-i18n="todo.steps">Next steps</h2>
+        <ul class="clean" id="steps" lang="en"></ul>
+        <p class="hint" data-i18n="todo.language"></p>
       </section>
     </div>
 
     <section class="panel" id="letterpanel">
       <div class="row" style="justify-content:space-between;margin:0 0 12px">
-        <h2 style="margin:0">Draft appeal letter <span id="citecheck" class="badge"></span></h2>
+        <h2 style="margin:0"><span data-i18n="letter.heading">Draft appeal letter</span> <span id="citecheck" class="badge"></span></h2>
         <div class="row" style="margin:0">
-          <button type="button" id="copy" aria-live="polite">Copy</button>
-          <button type="button" id="download">Download .txt</button>
-          <button type="button" id="pdf">Download PDF</button>
+          <button type="button" id="copy" aria-live="polite" data-i18n="letter.copy">Copy</button>
+          <button type="button" id="download" data-i18n="letter.download">Download .txt</button>
+          <button type="button" id="pdf" data-i18n="letter.pdf">Download PDF</button>
         </div>
       </div>
-      <div class="letter" id="letter"></div>
-      <p class="hint">Fill in every [BRACKETED] placeholder before sending. Hover a citation to see its source.</p>
+      <p class="hint" style="margin-top:0" data-i18n="letter.language"></p>
+      <div class="letter" id="letter" lang="en"></div>
+      <p class="hint" data-i18n="letter.hint">Fill in every [BRACKETED] placeholder before sending. Hover a citation to see its source.</p>
       <ul class="clean hint" id="adjustments" hidden></ul>
     </section>
 
     <section class="panel" id="sourcepanel">
-      <h2>Sources used</h2>
-      <div id="sources"></div>
+      <h2 data-i18n="sources.heading">Sources used</h2>
+      <div id="sources" lang="en"></div>
     </section>
   </div>
 </main>
 
-<footer>
+<footer data-i18n="footer">
   ClaimBack gives general information, not legal or medical advice. Check your plan documents and
   confirm deadlines with your insurer. Use synthetic or your own data only.
 </footer>
 
+<script src="/i18n.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const pretty = (s) => String(s ?? "").replaceAll("_", " ");
-const money = (n) => n == null ? "-" : n.toLocaleString("en-US", {style: "currency", currency: "USD"});
-const timeLeft = (n) => n < 0 ? "passed" : n === 0 ? "due today" : n === 1 ? "1 day left" : n + " days left";
+const money = (n) => n == null ? "-" : n.toLocaleString(lang === "es" ? "es-US" : "en-US", {style: "currency", currency: "USD"});
+const timeLeft = (n) => n < 0 ? t("deadlines.passed") : n === 0 ? t("deadlines.today")
+  : n === 1 ? t("deadlines.one") : t("deadlines.many").replace("{n}", n);
 let lastLetter = "";
 let lastResult = null;
 
+const stored = () => { try { return localStorage.getItem("lang"); } catch { return null; } };
+let lang = stored() || (navigator.language.startsWith("es") ? "es" : "en");
+// Looks up a key, or a fixed English sentence from the server. Anything else stays as it is.
+const t = (key) => MESSAGES[lang][key] ?? (lang === "es" ? MESSAGES.server_es[key] : null) ?? key;
+// The key stays on the element, so switching language also updates text set while working.
+function put(id, key) { $(id).dataset.i18n = key; $(id).textContent = t(key); }
+
+function translatePage() {
+  document.documentElement.lang = lang;
+  for (const el of document.querySelectorAll("[data-i18n]")) el.textContent = t(el.dataset.i18n);
+  for (const el of document.querySelectorAll("[data-i18n-placeholder]")) el.placeholder = t(el.dataset.i18nPlaceholder);
+  $("lang").textContent = lang === "es" ? "English" : "Español";
+  $("lang").lang = lang === "es" ? "en" : "es";
+  if (lastResult?.draft) render(lastResult);
+  else if (lastResult) showFacts(lastResult);
+}
+
+$("lang").onclick = () => {
+  lang = lang === "es" ? "en" : "es";
+  try { localStorage.setItem("lang", lang); } catch { /* storage is blocked: lasts until reload */ }
+  translatePage();
+};
+
 fetch("/api/health").then(r => r.json()).then(h => {
   const m = $("mode");
-  if (h.provider === "demo") { m.textContent = "Demo mode: offline rules, no AI"; m.classList.add("warn"); }
-  else if (h.provider === "ollama") { m.textContent = "Local model: nothing leaves this computer"; }
-  else { m.textContent = "Powered by Claude"; }
+  if (h.provider === "demo") { put("mode", "mode.demo"); m.classList.add("warn"); }
+  else if (h.provider === "ollama") { put("mode", "mode.ollama"); }
+  else { put("mode", "mode.claude"); }
   m.hidden = false;
 });
 
@@ -169,24 +197,19 @@ $("sample").onclick = async () => {
   $("file").value = "";  // a chosen file wins over the text box, so the sample would be ignored
 };
 
-const STEPS = [
-  ["reading", "Reading"],
-  ["facts", "Finding the rules"],
-  ["sources", "Writing the letter"],
-  ["checking", "Checking it"],
-];
+const STEPS = ["reading", "facts", "sources", "checking"];
 // Each event names the step that just started. "revising" is part of the checking step.
 function showStep(name) {
-  const at = STEPS.findIndex(([id]) => id === name);
+  const at = STEPS.indexOf(name);
   if (at < 0 && name !== "queued") return;
-  $("stepper").innerHTML = STEPS.map(([, label], i) =>
-    `<li class="${i < at ? "done" : i === at ? "now" : ""}">${label}</li>`).join("");
+  $("stepper").innerHTML = STEPS.map((id, i) =>
+    `<li class="${i < at ? "done" : i === at ? "now" : ""}" data-i18n="step.${id}">${t("step." + id)}</li>`).join("");
   // Screen readers hear every step. Sighted users only need what the steps don't show.
-  say(at < 0 ? "Waiting for your turn..." : STEPS[at][1], at >= 0);
+  say("step." + name, at >= 0);
 }
 
-function say(text, spokenOnly = false) {
-  $("status").textContent = text;
+function say(key, spokenOnly = false) {
+  put("status", key);
   $("status").className = spokenOnly ? "sr" : "hint";
 }
 
@@ -218,7 +241,7 @@ $("form").onsubmit = async (e) => {
   e.preventDefault();
   const fd = new FormData($("form"));
   if (!$("file").files.length) fd.delete("file");
-  $("go").disabled = true; $("go").textContent = "Working..."; $("error").hidden = true;
+  $("go").disabled = true; put("go", "form.working"); $("error").hidden = true;
   $("results").hidden = true;
   lastResult = null; lastLetter = "";
   let finished = false;
@@ -227,7 +250,7 @@ $("form").onsubmit = async (e) => {
     const r = await fetch("/api/analyze/stream", {method: "POST", body: fd});
     if (!r.ok) {
       const body = await r.json();
-      throw new Error(body.detail?.[0]?.msg || body.detail || "Something went wrong.");
+      throw new Error(body.detail?.[0]?.msg || body.detail || "Something went wrong. Please try again.");
     }
     showStep("queued");
     $("progress").hidden = false;
@@ -242,8 +265,8 @@ $("form").onsubmit = async (e) => {
         lastLetter = data.restart ? data.text : lastLetter + data.text;
         showLetter();
       }
-      else if (name === "checking") $("citecheck").textContent = "Being checked";
-      else if (name === "revising") say("A check found a problem, so the letter is being revised...");
+      else if (name === "checking") put("citecheck", "letter.checking");
+      else if (name === "revising") say("step.revising");
       else if (name === "result") { finished = true; render(data); reveal("letterpanel"); }
     }
     if (!finished) throw new TypeError();
@@ -251,12 +274,12 @@ $("form").onsubmit = async (e) => {
     $("results").hidden = true;  // never leave an unchecked letter on the page
     lastResult = null; lastLetter = "";
     // fetch and its reader throw a TypeError, worded differently in each browser.
-    $("error").textContent = err instanceof TypeError
-      ? "The connection was lost before the letter was finished. Please try again." : err.message; $("error").hidden = false;
+    put("error", err instanceof TypeError ? "error.lost" : err.message);
+    $("error").hidden = false;
     $("error").scrollIntoView({behavior: "smooth", block: "center"});
   } finally {
     $("progress").hidden = true;
-    $("go").disabled = false; $("go").textContent = "Analyze and draft my appeal";
+    $("go").disabled = false; put("go", "form.go");
   }
 };
 
@@ -270,7 +293,7 @@ function startResults(res) {
 }
 
 function startLetter() {
-  $("citecheck").textContent = "Still being written, not checked yet";
+  put("citecheck", "letter.writing");
   $("citecheck").className = "badge warn";
   $("adjustments").hidden = true;
   $("letter").textContent = "";
@@ -281,21 +304,21 @@ function startLetter() {
 function showFacts(res) {
   const ex = res.extraction;
   const facts = [
-    ["Insurer", ex.insurer], ["Plan type", pretty(ex.plan_type)], ["Claim number", ex.claim_number],
-    ["Denied service", ex.service_description], ["Billed", money(ex.billed_amount)],
-    ["Denial type", pretty(ex.denial_category) + (ex.denial_reason_code ? ` (${ex.denial_reason_code})` : "")],
+    ["facts.insurer", ex.insurer], ["facts.plan", t("plan." + ex.plan_type)], ["facts.claim", ex.claim_number],
+    ["facts.service", ex.service_description], ["facts.billed", money(ex.billed_amount)],
+    ["facts.denial", t("denial." + ex.denial_category) + (ex.denial_reason_code ? ` (${ex.denial_reason_code})` : "")],
   ];
-  $("facts").innerHTML = facts.map(([k, v]) => `<div class="fact"><span>${k}</span>${esc(v || "-")}</div>`).join("");
-  $("reason").innerHTML = `<b>Stated reason:</b> "${esc(ex.denial_reason_text)}"`;
+  $("facts").innerHTML = facts.map(([k, v]) => `<div class="fact"><span>${t(k)}</span>${esc(v || "-")}</div>`).join("");
+  $("reason").innerHTML = `<b>${t("facts.reason")}</b> "<span lang="en">${esc(ex.denial_reason_text)}</span>"`;
 
   lastResult = res;
   $("deadlines").innerHTML = res.deadlines.map((d, i) => {
     const days = d.days_left == null ? "" :
       `<span class="days ${d.days_left <= 14 ? "soon" : ""}">${timeLeft(d.days_left)}</span>`;
     const cal = d.due && !(d.days_left < 0)
-      ? `<button type="button" class="cal" data-i="${i}">Add to calendar</button>` : "";
-    return `<div class="deadline"><div><b>${esc(d.label)}</b>${d.due ? " - " + esc(d.due) : ""}
-      <div class="hint">${esc(d.basis)}</div>${cal}</div>${days}</div>`;
+      ? `<button type="button" class="cal" data-i="${i}">${t("deadlines.calendar")}</button>` : "";
+    return `<div class="deadline"><div><b>${esc(t(d.label))}</b>${d.due ? " - " + esc(d.due) : ""}
+      <div class="hint">${esc(t(d.basis))}</div>${cal}</div>${days}</div>`;
   }).join("");
 }
 
@@ -304,7 +327,7 @@ function showLetter() {
   $("letter").innerHTML = esc(lastLetter).replace(/\[(S\d+)\]/g, (m, id) => {
     const p = byId[id];
     return p ? `<span class="cite" title="${esc(p.heading)}">[${id}]</span>`
-             : `<span class="cite bad" title="Unknown source">[${id}]</span>`;
+             : `<span class="cite bad" title="${t("letter.unknown_source")}">[${id}]</span>`;
   });
 }
 
@@ -323,24 +346,9 @@ function render(res) {
   lastLetter = res.draft.letter;
   showLetter();
   const ok = res.citation_check.invalid.length === 0 && !res.citation_check.uncited_letter;
-  $("citecheck").textContent = ok ? "All citations verified" : "Check citations";
+  put("citecheck", ok ? "letter.verified" : "letter.unverified");
   $("citecheck").className = "badge" + (ok ? "" : " warn");
-  const notes = {
-    inserted_claim_number: "ClaimBack added your claim number to the letter.",
-    revised_draft: "The first draft failed a citation or date check, so ClaimBack had it revised once.",
-    revision_rejected: "A revision was tried but wasn't better, so the first draft is shown. Check its citations.",
-    revision_failed: "A revision was tried but failed, so the first draft is shown. Check its citations.",
-    dropped_ungrounded_appeal_deadline_stated: "Ignored an appeal deadline the AI reported that isn't written in your letter.",
-    dropped_deadline_not_after_notice: "Ignored an appeal deadline the AI reported that isn't after the date of your denial.",
-    dropped_ungrounded_denial_date: "Ignored a denial date the AI reported that isn't written in your letter.",
-    dropped_ungrounded_service_date: "Ignored a service date the AI reported that isn't written in your letter.",
-    dropped_ungrounded_denial_reason_code: "Ignored a denial code the AI reported that isn't written in your letter.",
-    removed_unsupported_clinical_claims: "Removed health details the AI made up (symptoms, diagnoses or treatments you never mentioned). Fill in the bracketed part from your own medical records.",
-    replaced_unsupported_dates: "Replaced a date in the letter that isn't in your denial, your notes or your deadlines. Fill in the bracketed date yourself, or delete it.",
-    replaced_unsupported_step_dates: "Removed a date the AI made up in the next steps. Go by the dates under \"Your deadlines\".",
-    document_sent_unredacted: "No text could be read from your file, so it was sent as is and names in it were not removed. Paste the letter's text to have it redacted.",
-  };
-  $("adjustments").innerHTML = (res.adjustments || []).map(a => `<li>${esc(notes[a] || a)}</li>`).join("");
+  $("adjustments").innerHTML = (res.adjustments || []).map(a => `<li>${esc(t("note." + a))}</li>`).join("");
   $("adjustments").hidden = !(res.adjustments || []).length;
 
   for (const id of ["copy", "download", "pdf"]) $(id).disabled = false;
@@ -349,12 +357,12 @@ function render(res) {
 
 let copyTimer;
 $("copy").onclick = async () => {
-  let label = "Copied";
+  let label = "letter.copied";
   // Browsers can refuse, and leave out navigator.clipboard entirely on plain-http addresses.
-  try { await navigator.clipboard.writeText(lastLetter); } catch { label = "Copy failed"; }
-  $("copy").textContent = label;
+  try { await navigator.clipboard.writeText(lastLetter); } catch { label = "letter.copy_failed"; }
+  put("copy", label);
   clearTimeout(copyTimer);
-  copyTimer = setTimeout(() => { $("copy").textContent = "Copy"; }, 2000);
+  copyTimer = setTimeout(() => { put("copy", "letter.copy"); }, 2000);
 };
 $("download").onclick = () => {
   const a = document.createElement("a");
@@ -370,7 +378,7 @@ $("pdf").onclick = async () => {
     body: JSON.stringify({letter: lastLetter, claim_number: ex.claim_number,
                           insurer: ex.insurer, passages: lastResult.passages}),
   });
-  if (!r.ok) { $("error").textContent = "Could not create the PDF."; $("error").hidden = false; return; }
+  if (!r.ok) { put("error", "error.pdf"); $("error").hidden = false; return; }
   const a = document.createElement("a");
   a.href = URL.createObjectURL(await r.blob());
   a.download = "appeal-letter.pdf"; a.click();
@@ -385,12 +393,14 @@ $("deadlines").onclick = async (e) => {
     body: JSON.stringify({deadline: lastResult.deadlines[+btn.dataset.i],
                           insurer: ex.insurer, claim_number: ex.claim_number}),
   });
-  if (!r.ok) { $("error").textContent = "Could not create the calendar file."; $("error").hidden = false; return; }
+  if (!r.ok) { put("error", "error.calendar"); $("error").hidden = false; return; }
   const name = /filename="([^"]+)"/.exec(r.headers.get("Content-Disposition") || "")?.[1] || "deadline.ics";
   const a = document.createElement("a");
   a.href = URL.createObjectURL(await r.blob());
   a.download = name; a.click();
 };
+
+translatePage();
 </script>
 </body>
 </html>

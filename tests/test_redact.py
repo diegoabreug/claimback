@@ -5,6 +5,7 @@ letter. Every identifier must be removed, claim facts must survive, and redactin
 must change nothing.
 """
 
+import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
@@ -160,3 +161,48 @@ def test_generic_greetings_and_insurer_lines_are_kept():
     assert "Dear Member," in out and "Hi there," in out
     assert "Lakeshore Logistics Employee Plan" in out
     assert "name" not in counts
+
+
+@pytest.mark.parametrize(
+    ("line", "secret", "label"),
+    [
+        ("Nombre del afiliado: Juan Pérez Gómez", "Juan", "Nombre del afiliado: "),
+        ("Nombre de la paciente: Ana Ruiz", "Ana", "Nombre de la paciente: "),
+        ("Paciente: María de la Cruz", "Cruz", "Paciente: "),
+        ("Asegurado/a: Luis Ortiz", "Luis", "Asegurado/a: "),
+        ("Patient / Paciente: Luis Ortiz", "Luis", "Patient / Paciente: "),
+        ("Número de afiliado: XYZ998877", "998877", "Número de afiliado: "),
+        ("ID de miembro XYZ998877", "998877", "ID de miembro: "),
+        ("No. de identificación del paciente: 99-88771", "88771", "No. de identificación"),
+        ("Número de póliza: AB-123456", "123456", "Número de póliza: "),
+        ("Número de cuenta del paciente: 445566", "445566", "Número de cuenta"),
+        ("Fecha de nacimiento: 04/17/1988", "1988", "Fecha de nacimiento: "),
+        ("Fecha de nacimiento: 17 de abril de 1988", "1988", "Fecha de nacimiento: "),
+        ("Estimado Juan Pérez:", "Juan", "Estimado "),
+        ("Estimada Sra. López de la Torre,", "Torre", "Estimada "),
+        ("Dear María López,", "María", "Dear "),
+        ("Vive en Calle de la Luna 45", "Luna", "Vive en "),
+        ("Vive en 45 Calle Ocho", "Ocho", "Vive en "),
+    ],
+)
+def test_spanish_identifiers_are_removed(line, secret, label):
+    out, counts = redact(line)
+    assert secret not in out and out.startswith(label)
+    assert sum(counts.values()) == 1
+    assert redact(out)[0] == out
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "Aseguradora: Plan de Salud Northwind",
+        "Número de reclamación: NWH-2026-0318842",
+        "Estimado miembro:",
+        "Estimado Afiliado:",
+        "Fecha de la denegación: 03/02/2026",
+        "El paciente completó 8 semanas de fisioterapia.",
+        "Número de póliza: consulte su tarjeta",
+    ],
+)
+def test_spanish_claim_facts_are_kept(line):
+    assert redact(line) == (line, {})

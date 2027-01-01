@@ -296,3 +296,10 @@ def letter_pdf_file(req: LetterPdfRequest) -> Response:
 @app.get("/", include_in_schema=False)
 def index() -> FileResponse:
     return FileResponse(STATIC_DIR / "index.html")
+
+
+@app.get("/i18n.js", include_in_schema=False)
+def translations() -> FileResponse:
+    # Checked for changes on every load, so the page never runs with texts from an old version.
+    headers = {"Cache-Control": "no-cache"}
+    return FileResponse(STATIC_DIR / "i18n.js", media_type="text/javascript", headers=headers)

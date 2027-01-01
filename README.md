@@ -351,6 +351,14 @@ The repair step ([`draft_problems`](claimback/pipeline.py)) works with any model
 
 Every fix applied to model output is recorded in the API response (`adjustments`) and shown in the UI, so a patient can see what ClaimBack corrected.
 
+## Spanish
+
+The page works in English and Spanish: it follows the browser's language, and a button switches it at any time. That covers every label, message, error and deadline explanation. Names, IDs and birth dates are also redacted under Spanish labels. The letter stays in English because the insurer reads it.
+
+[Tests](tests/test_i18n.py) fail if a text is missing in either language, or if a translated deadline rule loses a number or legal citation.
+
+Not done yet ([#17](https://github.com/diegoabreug/claimback/issues/17)): denial letters written in Spanish are not tested. The evidence list, next steps, sources and calendar files are in English only.
+
 ## Latency, tokens and cost
 
 Every analysis logs one JSON line: total time, then stage, model, seconds, tokens (including those read from and written to the prompt cache), estimated cost and error for each model call. `GET /api/metrics` sums them up ([`metrics.py`](claimback/metrics.py)).
