@@ -1,5 +1,5 @@
 {
-  "description": "Gold labels for the synthetic denial letters in /samples. All people and insurers are fictional. split=dev: the original clean cases, used while building the pipeline. split=test: held-out cases with messy layouts (OCR noise, EOB tables, multi-claim letters, missing fields, portal messages); never used to tune prompts or rules.",
+  "description": "Gold labels for the synthetic denial letters in /samples. All people and insurers are fictional. split=dev: the original clean cases, used while building the pipeline. split=test: held-out cases with messy layouts (OCR noise, EOB tables, multi-claim letters, missing fields, portal messages); never used to tune prompts or rules. split=es: letters written in Spanish.",
   "cases": [
     {
       "file": "medical-necessity-mri.txt",
@@ -271,6 +271,40 @@
         "billed_amount": 2890.0,
         "appeal_deadline_stated": null,
         "is_urgent": false
+      }
+    },
+    {
+      "file": "spanish/necesidad-medica-fisioterapia.txt",
+      "split": "es",
+      "patient_name": "Lucía Fernández Mora",
+      "expected": {
+        "insurer": "Costa Clara",
+        "plan_type": "employer",
+        "denial_category": "medical_necessity",
+        "claim_number": "PCC-2026-0417730",
+        "denial_reason_code": "CO-50",
+        "denial_date": "2026-03-09",
+        "service_date": "2026-02-17",
+        "billed_amount": 1860.0,
+        "appeal_deadline_stated": null,
+        "is_urgent": false
+      }
+    },
+    {
+      "file": "spanish/medicaid-autorizacion-urgente.txt",
+      "split": "es",
+      "patient_name": "Andrés Villalobos",
+      "expected": {
+        "insurer": "Río Bravo",
+        "plan_type": "medicaid",
+        "denial_category": "prior_authorization",
+        "claim_number": "RB-26-88140",
+        "denial_reason_code": "CO-197",
+        "denial_date": "2026-05-04",
+        "service_date": "2026-04-28",
+        "billed_amount": 14275.5,
+        "appeal_deadline_stated": "2026-07-03",
+        "is_urgent": true
       }
     }
   ]

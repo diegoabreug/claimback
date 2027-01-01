@@ -32,7 +32,9 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     gold = json.loads((ROOT / "evals" / "retrieval_gold.json").read_text(encoding="utf-8"))
-    cases = [c for c in gold["cases"] if args.split == "all" or c["split"] == args.split]
+    cases = [
+        c for c in gold["cases"] if c["split"] in (SPLITS if args.split == "all" else (args.split,))
+    ]
 
     results = {name: evaluate_retrieval(make_retriever(name), cases) for name in args.retrievers}
     uses_embeddings = bool(set(args.retrievers) - {"bm25"})

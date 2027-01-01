@@ -385,7 +385,7 @@ def test_summarize_skips_checks_that_do_not_apply():
 
 
 def test_every_eval_case_has_a_split_a_file_and_full_gold_labels():
-    assert {c["split"] for c in CASES} == {"dev", "test"}
+    assert {c["split"] for c in CASES} == {"dev", "test", "es"}
     assert sum(c["split"] == "test" for c in CASES) >= 10
     for case in CASES:
         assert (ROOT / "samples" / case["file"]).is_file(), case["file"]

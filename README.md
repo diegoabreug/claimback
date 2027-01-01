@@ -137,15 +137,17 @@ The streamed letter is unchecked, and the final one in `result` can differ, so t
 
 ## Evaluation
 
-ClaimBack ships with an eval suite over 16 synthetic denial letters in [`samples/`](samples), with gold labels in [`evals/expected.json`](evals/expected.json). Every case belongs to a split:
+ClaimBack ships with an eval suite over 18 synthetic denial letters in [`samples/`](samples), with gold labels in [`evals/expected.json`](evals/expected.json). Every case belongs to a split:
 
 - **dev (6 letters):** clean letters the pipeline was built and tuned against.
 - **test (10 letters, [`samples/held-out/`](samples/held-out)):** messy layouts that are never used to tune prompts or rules: OCR noise, an EOB table where only one line is denied, a letter covering two claims, a letter with most fields missing, a patient-portal message, a bilingual EOB, an all-caps claim-system printout, a timely-filing denial and a Medicaid drug step-therapy denial.
+- **es (2 letters, [`samples/spanish/`](samples/spanish)):** letters written in Spanish, reported apart from the other scores. See [Spanish](#spanish).
 
 ```bash
 python evals/run_evals.py --client demo                # offline baseline, free
 python evals/run_evals.py --client ollama --runs 3     # local open model, free; mean of 3 runs
 python evals/run_evals.py --client claude --split test # Claude on the held-out set only
+python evals/run_evals.py --client ollama --split es   # the Spanish letters only
 ```
 
 It scores field-level extraction accuracy and these checks on each draft:
@@ -270,7 +272,7 @@ Limits:
 
 ### Retrieval: recall@k on labelled queries
 
-The letter is only as good as the sources the drafter is given, so retrieval is scored on its own. [`evals/retrieval_gold.json`](evals/retrieval_gold.json) gives, for each of the 16 eval letters, the extraction fields the retriever reads (written by hand, as a perfect extractor would) and the knowledge-base sections a good appeal needs, labelled before looking at the retriever's output. The label rule:
+The letter is only as good as the sources the drafter is given, so retrieval is scored on its own. [`evals/retrieval_gold.json`](evals/retrieval_gold.json) gives, for each eval letter, the extraction fields the retriever reads (written by hand, as a perfect extractor would) and the knowledge-base sections a good appeal needs, labelled before looking at the retriever's output. The label rule:
 
 - the strategy section for the denial category;
 - the section for the reason code, when the knowledge base has one;
@@ -357,7 +359,20 @@ The page works in English and Spanish: it follows the browser's language, and a 
 
 [Tests](tests/test_i18n.py) fail if a text is missing in either language, or if a translated deadline rule loses a number or legal citation.
 
-Not done yet ([#17](https://github.com/diegoabreug/claimback/issues/17)): denial letters written in Spanish are not tested. The evidence list, next steps, sources and calendar files are in English only.
+**Spanish denial letters.** Hermes read the first two Spanish letters well, but the code that checks it did not: dates such as "9 de marzo de 2026" weren't recognized, so correct dates were dropped as made up and the patient got no appeal deadline. The checks now read Spanish dates, clinical terms and state names ([`spanish.py`](claimback/spanish.py)), so what a patient writes in Spanish notes can support the English letter. A letter that comes back in Spanish is sent back once, then flagged.
+
+| Spanish letters (2) | Rules | Hermes 3 8B, 3 runs |
+|---|---|---|
+| Extraction accuracy (10 fields) | 90% | 100% |
+| Citations valid | 100% | 100% |
+| Letter dates grounded | 100% | 100% |
+| Letter is in English | 100% | 100% |
+| Patient name redacted before the model | 100% | 100% |
+| First draft passed every check | 100% | 17% |
+
+Two letters is a small set, and these fixes were made using both of them, so this shows that Spanish works, not how accurate it is on new letters.
+
+Still in English only: the evidence list, next steps, sources and calendar files.
 
 ## Latency, tokens and cost
 

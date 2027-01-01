@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.concurrency import run_in_threadpool
@@ -28,6 +28,7 @@ from .local import LocalModelError
 from .metrics import METRICS, log_to_stderr
 from .models import AnalysisResult, Deadline, Passage
 from .pipeline import Progress, analyze
+from .spanish import MONTHS
 
 STATIC_DIR = Path(__file__).parent / "static"
 SAMPLES_DIR = Path(__file__).resolve().parent.parent / "samples"
@@ -80,21 +81,35 @@ def metrics() -> dict[str, Any]:
     return METRICS.summary()
 
 
-def _long_date(d: date) -> str:
+def _long_date(d: date, lang: str = "en") -> str:
+    if lang == "es":
+        return f"{d.day} de {list(MONTHS)[d.month - 1]} de {d.year}"
     return f"{d:%B} {d.day}, {d.year}"
 
 
+# File, date of the notice and date of service, as written in the file.
+SAMPLES = {
+    "en": ("medical-necessity-mri.txt", "March 2, 2026", "February 10, 2026"),
+    "es": (
+        "spanish/necesidad-medica-fisioterapia.txt",
+        "9 de marzo de 2026",
+        "17 de febrero de 2026",
+    ),
+}
+
+
 @app.get("/api/sample")
-def sample() -> dict[str, str]:
-    path = SAMPLES_DIR / "medical-necessity-mri.txt"
+def sample(lang: Literal["en", "es"] = "en") -> dict[str, str]:
+    name, notice_date, service_date = SAMPLES[lang]
+    path = SAMPLES_DIR / name
     if not path.exists():
         raise HTTPException(404, "Sample not found.")
     # The file keeps fixed dates because the evals score against them. The demo gets recent
     # ones, or its deadline would read "passed" and offer no calendar button.
     notice = date.today() - timedelta(days=14)
     text = path.read_text(encoding="utf-8")
-    text = text.replace("March 2, 2026", _long_date(notice))
-    text = text.replace("February 10, 2026", _long_date(notice - timedelta(days=20)))
+    text = text.replace(notice_date, _long_date(notice, lang))
+    text = text.replace(service_date, _long_date(notice - timedelta(days=20), lang))
     return {"text": text}
 
 

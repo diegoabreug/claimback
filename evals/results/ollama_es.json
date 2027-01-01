@@ -1,0 +1,247 @@
+{
+  "client": "ollama",
+  "model": "hermes3:8b",
+  "cases": 2,
+  "runs": 3,
+  "seconds": 246.2,
+  "errors": 0,
+  "judge": null,
+  "judge_errors": 0,
+  "splits": {
+    "es": {
+      "cases": 6,
+      "extraction_overall": 1.0,
+      "extraction": {
+        "appeal_deadline_stated": 1.0,
+        "billed_amount": 1.0,
+        "claim_number": 1.0,
+        "denial_category": 1.0,
+        "denial_date": 1.0,
+        "denial_reason_code": 1.0,
+        "insurer": 1.0,
+        "is_urgent": 1.0,
+        "plan_type": 1.0,
+        "service_date": 1.0
+      },
+      "draft": {
+        "citations_valid": 1.0,
+        "first_draft_passed": 0.167,
+        "has_evidence_checklist": 1.0,
+        "letter_dates_grounded": 1.0,
+        "letter_in_english": 1.0,
+        "model_dates_grounded": 1.0,
+        "model_quoted_claim_number": 1.0,
+        "name_redacted": 1.0,
+        "no_name_leak": 1.0,
+        "no_prompt_leak": 1.0,
+        "quotes_claim_number": 1.0
+      },
+      "judge": {}
+    }
+  },
+  "retrieval": {
+    "splits": {
+      "es": {
+        "cases": 2,
+        "recall@1": 0.25,
+        "recall@3": 0.625,
+        "recall@6": 1.0,
+        "mrr": 1.0
+      },
+      "all": {
+        "cases": 2,
+        "recall@1": 0.25,
+        "recall@3": 0.625,
+        "recall@6": 1.0,
+        "mrr": 1.0
+      }
+    },
+    "per_case": [
+      {
+        "file": "spanish/necesidad-medica-fisioterapia.txt",
+        "split": "es",
+        "recall@1": 0.25,
+        "recall@3": 0.5,
+        "recall@6": 1.0,
+        "mrr": 1.0,
+        "missed": []
+      },
+      {
+        "file": "spanish/medicaid-autorizacion-urgente.txt",
+        "split": "es",
+        "recall@1": 0.25,
+        "recall@3": 0.75,
+        "recall@6": 1.0,
+        "mrr": 1.0,
+        "missed": []
+      }
+    ]
+  },
+  "per_run": [
+    {
+      "es": {
+        "cases": 2,
+        "extraction_overall": 1.0,
+        "extraction": {
+          "appeal_deadline_stated": 1.0,
+          "billed_amount": 1.0,
+          "claim_number": 1.0,
+          "denial_category": 1.0,
+          "denial_date": 1.0,
+          "denial_reason_code": 1.0,
+          "insurer": 1.0,
+          "is_urgent": 1.0,
+          "plan_type": 1.0,
+          "service_date": 1.0
+        },
+        "draft": {
+          "citations_valid": 1.0,
+          "first_draft_passed": 0.0,
+          "has_evidence_checklist": 1.0,
+          "letter_dates_grounded": 1.0,
+          "letter_in_english": 1.0,
+          "model_dates_grounded": 1.0,
+          "model_quoted_claim_number": 1.0,
+          "name_redacted": 1.0,
+          "no_name_leak": 1.0,
+          "no_prompt_leak": 1.0,
+          "quotes_claim_number": 1.0
+        },
+        "judge": {}
+      }
+    },
+    {
+      "es": {
+        "cases": 2,
+        "extraction_overall": 1.0,
+        "extraction": {
+          "appeal_deadline_stated": 1.0,
+          "billed_amount": 1.0,
+          "claim_number": 1.0,
+          "denial_category": 1.0,
+          "denial_date": 1.0,
+          "denial_reason_code": 1.0,
+          "insurer": 1.0,
+          "is_urgent": 1.0,
+          "plan_type": 1.0,
+          "service_date": 1.0
+        },
+        "draft": {
+          "citations_valid": 1.0,
+          "first_draft_passed": 0.5,
+          "has_evidence_checklist": 1.0,
+          "letter_dates_grounded": 1.0,
+          "letter_in_english": 1.0,
+          "model_dates_grounded": 1.0,
+          "model_quoted_claim_number": 1.0,
+          "name_redacted": 1.0,
+          "no_name_leak": 1.0,
+          "no_prompt_leak": 1.0,
+          "quotes_claim_number": 1.0
+        },
+        "judge": {}
+      }
+    },
+    {
+      "es": {
+        "cases": 2,
+        "extraction_overall": 1.0,
+        "extraction": {
+          "appeal_deadline_stated": 1.0,
+          "billed_amount": 1.0,
+          "claim_number": 1.0,
+          "denial_category": 1.0,
+          "denial_date": 1.0,
+          "denial_reason_code": 1.0,
+          "insurer": 1.0,
+          "is_urgent": 1.0,
+          "plan_type": 1.0,
+          "service_date": 1.0
+        },
+        "draft": {
+          "citations_valid": 1.0,
+          "first_draft_passed": 0.0,
+          "has_evidence_checklist": 1.0,
+          "letter_dates_grounded": 1.0,
+          "letter_in_english": 1.0,
+          "model_dates_grounded": 1.0,
+          "model_quoted_claim_number": 1.0,
+          "name_redacted": 1.0,
+          "no_name_leak": 1.0,
+          "no_prompt_leak": 1.0,
+          "quotes_claim_number": 1.0
+        },
+        "judge": {}
+      }
+    }
+  ],
+  "per_case": [
+    {
+      "run": 1,
+      "file": "spanish/necesidad-medica-fisioterapia.txt",
+      "split": "es",
+      "adjustments": [
+        "dropped_ungrounded_appeal_deadline_stated",
+        "revision_rejected",
+        "removed_unsupported_clinical_claims"
+      ],
+      "misses": [
+        "first_draft_passed"
+      ]
+    },
+    {
+      "run": 1,
+      "file": "spanish/medicaid-autorizacion-urgente.txt",
+      "split": "es",
+      "adjustments": [
+        "revision_rejected"
+      ],
+      "misses": [
+        "first_draft_passed"
+      ]
+    },
+    {
+      "run": 2,
+      "file": "spanish/necesidad-medica-fisioterapia.txt",
+      "split": "es",
+      "adjustments": [
+        "dropped_ungrounded_appeal_deadline_stated"
+      ],
+      "misses": []
+    },
+    {
+      "run": 2,
+      "file": "spanish/medicaid-autorizacion-urgente.txt",
+      "split": "es",
+      "adjustments": [
+        "revision_rejected"
+      ],
+      "misses": [
+        "first_draft_passed"
+      ]
+    },
+    {
+      "run": 3,
+      "file": "spanish/necesidad-medica-fisioterapia.txt",
+      "split": "es",
+      "adjustments": [
+        "dropped_ungrounded_appeal_deadline_stated",
+        "revised_draft"
+      ],
+      "misses": [
+        "first_draft_passed"
+      ]
+    },
+    {
+      "run": 3,
+      "file": "spanish/medicaid-autorizacion-urgente.txt",
+      "split": "es",
+      "adjustments": [
+        "revision_rejected"
+      ],
+      "misses": [
+        "first_draft_passed"
+      ]
+    }
+  ]
+}

@@ -25,18 +25,36 @@ from .streaming import OnLetter
 _PLAN_RULES: list[tuple[PlanType, tuple[str, ...]]] = [
     (PlanType.MEDICARE_ADVANTAGE, ("medicare advantage", "reconsideration")),
     (PlanType.MEDICAID, ("medicaid", "fair hearing")),
-    (PlanType.ACA_MARKETPLACE, ("marketplace", "healthcare.gov", "individual plan")),
-    (PlanType.EMPLOYER, ("erisa", "employer", "summary plan description", "group plan")),
+    (
+        PlanType.ACA_MARKETPLACE,
+        ("marketplace", "healthcare.gov", "individual plan", "mercado de seguros"),
+    ),
+    (
+        PlanType.EMPLOYER,
+        ("erisa", "employer", "summary plan description", "group plan", "empleador"),
+    ),
 ]
 
 _CATEGORY_RULES: list[tuple[DenialCategory, tuple[str, ...]]] = [
-    (DenialCategory.PRIOR_AUTHORIZATION, ("authorization", "precertification", "co-197")),
+    (
+        DenialCategory.PRIOR_AUTHORIZATION,
+        ("authorization", "precertification", "co-197", "autorización previa"),
+    ),
     (DenialCategory.EXPERIMENTAL, ("experimental", "investigational")),
-    (DenialCategory.MEDICAL_NECESSITY, ("medically necessary", "medical necessity", "co-50")),
-    (DenialCategory.OUT_OF_NETWORK, ("out-of-network", "out of network", "non-participating")),
+    (
+        DenialCategory.MEDICAL_NECESSITY,
+        ("medically necessary", "medical necessity", "co-50", "médicamente necesari"),
+    ),
+    (
+        DenialCategory.OUT_OF_NETWORK,
+        ("out-of-network", "out of network", "non-participating", "fuera de la red"),
+    ),
     (DenialCategory.TIMELY_FILING, ("timely filing", "time limit for filing", "co-29")),
     (DenialCategory.CODING_ERROR, ("modifier", "inconsistent with", "billing error", "co-16")),
-    (DenialCategory.NOT_COVERED, ("not a covered", "excluded", "exclusion", "non-covered")),
+    (
+        DenialCategory.NOT_COVERED,
+        ("not a covered", "excluded", "exclusion", "non-covered", "no está cubiert"),
+    ),
 ]
 
 
@@ -69,20 +87,28 @@ class HeuristicClient:
         category = next(
             (c for c, kws in _CATEGORY_RULES if any(k in low for k in kws)), DenialCategory.OTHER
         )
-        claim = re.search(r"(?i)claim (?:number|no\.?|#|id)\s*[:#]?\s*([A-Z0-9-]{5,})", text)
+        claim = re.search(
+            r"(?i)claim (?:number|no\.?|#|id)\s*[:#]?\s*([A-Z0-9-]{5,})", text
+        ) or re.search(r"(?i)reclamaci[óo]n(?: n\.?º)?\s*:\s*([A-Z0-9-]{5,})", text)
         code = re.search(r"\b(CO|PR|OA)[- ]?(\d{1,3})\b", text)
         amount = re.search(
-            r"(?i)(?:billed|charge[sd]?|amount)[^\n$]*\$\s?([\d,]+(?:\.\d{2})?)", text
+            r"(?i)(?:billed|charge[sd]?|amount|monto|cargo)[^\n$]*\$\s?([\d,]+(?:\.\d{2})?)", text
         )
-        reason = re.search(r"(?im)^\s*(?:reason(?: for denial)?|denial reason)\s*:\s*(.+)$", text)
+        reason = re.search(
+            r"(?im)^\s*(?:reason(?: for denial)?|denial reason|motivo de la denegación)"
+            r"\s*:\s*(.+)$",
+            text,
+        )
         service = re.search(
-            r"(?im)^\s*(?:service|procedure|item)(?: requested| denied)?\s*:\s*(.+)$", text
+            r"(?im)^\s*(?:service|procedure|item|servicio)"
+            r"(?: requested| denied| solicitado)?\s*:\s*(.+)$",
+            text,
         )
         insurer = next(
             (
                 line.strip()
                 for line in text.splitlines()[:6]
-                if re.search(r"(?i)health|insurance|care|plan|blue|mutual", line)
+                if re.search(r"(?i)health|insurance|care|plan|blue|mutual|salud", line)
             ),
             None,
         )
@@ -92,14 +118,22 @@ class HeuristicClient:
             plan_type=plan,
             claim_number=claim.group(1) if claim else None,
             service_description=service.group(1).strip() if service else None,
-            service_date=_labelled_date(text, "date of service", "service date"),
-            denial_date=_labelled_date(text, "date of notice", "notice date", "date:"),
+            service_date=_labelled_date(
+                text, "date of service", "service date", "fecha del servicio"
+            ),
+            denial_date=_labelled_date(
+                text, "date of notice", "notice date", "date:", "fecha del aviso"
+            ),
             billed_amount=float(amount.group(1).replace(",", "")) if amount else None,
             denial_reason_code=f"{code.group(1)}-{code.group(2)}" if code else None,
             denial_category=category,
             denial_reason_text=reason.group(1).strip() if reason else "Reason not stated.",
-            appeal_deadline_stated=_labelled_date(text, "appeal by", "must be received by"),
-            is_urgent=any(k in low for k in ("inpatient", "ongoing treatment", "urgent")),
+            appeal_deadline_stated=_labelled_date(
+                text, "appeal by", "must be received by", "a más tardar el"
+            ),
+            is_urgent=any(
+                k in low for k in ("inpatient", "ongoing treatment", "urgent", "ingresado")
+            ),
         )
 
     def draft(

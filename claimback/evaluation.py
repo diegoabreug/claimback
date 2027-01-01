@@ -9,6 +9,7 @@ from .dates import dates_in
 from .models import AnalysisResult, DenialExtraction
 from .pipeline import PROMPT_LEAK
 from .redact import redact
+from .spanish import looks_spanish
 
 FIELDS = [
     "insurer",
@@ -34,6 +35,7 @@ DRAFT_CHECKS = (
     "model_quoted_claim_number",
     "has_evidence_checklist",
     "no_prompt_leak",
+    "letter_in_english",
     "no_name_leak",
     "name_redacted",
 )
@@ -96,6 +98,8 @@ def score_draft(
             checks["letter_dates_grounded"]
             and "replaced_unsupported_dates" not in result.adjustments
         )
+    if source_text is not None and looks_spanish(source_text):
+        checks["letter_in_english"] = not looks_spanish(letter)
     if patient_name:
         # The name was redacted before the model saw it, so it must never appear.
         checks["no_name_leak"] = patient_name.lower() not in letter.lower()
@@ -145,7 +149,7 @@ def evaluate_retrieval(retriever: Any, cases: list[dict[str, Any]]) -> dict[str,
         )
     metrics = [f"recall@{k}" for k in RETRIEVAL_KS] + ["mrr"]
     splits = {}
-    for split in ("dev", "test", "all"):
+    for split in ("dev", "test", "es", "all"):
         sel = [r for r in rows if split == "all" or r["split"] == split]
         if sel:
             splits[split] = {

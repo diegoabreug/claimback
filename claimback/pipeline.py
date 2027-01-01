@@ -24,6 +24,7 @@ from .models import (
 )
 from .redact import redact
 from .retrieve import BaseRetriever, remark_codes_in
+from .spanish import facts_in_english, looks_spanish
 from .states import letter_state
 
 # Called as each step finishes or starts, with the step's name and what it produced.
@@ -259,6 +260,8 @@ def draft_problems(
             "The letter contains internal tags such as [denial_facts] or <source>. "
             "Remove them; the letter goes to the insurer as written."
         )
+    if looks_spanish(draft.letter):
+        problems.append("The letter is in Spanish. Write it in English: the insurer reads it.")
     invented = sorted(dates_in(draft.letter) - allowed)
     if invented:
         shown = ", ".join(f"{d:%B} {d.day}, {d.year}" for d in invented)
@@ -354,6 +357,7 @@ def analyze(
     # What the letter may state about the patient: the extracted facts, the patient's
     # own notes and the (redacted) denial text itself.
     facts = "\n".join([extraction.model_dump_json(), patient_notes or "", text or ""])
+    facts += "".join("\n" + facts_in_english(part) for part in (patient_notes, text) if part)
     checks = dict(
         facts=facts,
         claim_number=extraction.claim_number,
@@ -372,6 +376,8 @@ def analyze(
             else:
                 adjustments.append("revision_rejected")
 
+    if looks_spanish(draft.letter):
+        adjustments.append("letter_not_in_english")
     adjustments += ensure_grounded_clinical(draft, facts)
     adjustments += ensure_grounded_dates(draft, allowed)
     adjustments += ensure_records_request(draft)

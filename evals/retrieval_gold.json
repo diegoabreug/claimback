@@ -276,6 +276,42 @@
         "reason-codes.md#CO-18 duplicate claim",
         "appeal-rights.md#Internal appeal deadlines for job-based and Marketplace plans"
       ]
+    },
+    {
+      "file": "spanish/necesidad-medica-fisioterapia.txt",
+      "split": "es",
+      "query": {
+        "plan_type": "employer",
+        "denial_category": "medical_necessity",
+        "denial_reason_code": "CO-50",
+        "denial_reason_text": "Las sesiones adicionales de fisioterapia no son médicamente necesarias porque los registros no muestran una mejoría funcional después de las primeras 8 semanas de tratamiento.",
+        "service_description": "Fisioterapia para el hombro derecho, 12 sesiones (CPT 97110)",
+        "is_urgent": false
+      },
+      "relevant": [
+        "denial-strategies.md#Medical necessity denials",
+        "denial-strategies.md#Using a letter of medical necessity",
+        "reason-codes.md#CO-50 medical necessity",
+        "appeal-rights.md#Internal appeal deadlines for job-based and Marketplace plans"
+      ]
+    },
+    {
+      "file": "spanish/medicaid-autorizacion-urgente.txt",
+      "split": "es",
+      "query": {
+        "plan_type": "medicaid",
+        "denial_category": "prior_authorization",
+        "denial_reason_code": "CO-197",
+        "denial_reason_text": "su médico no obtuvo la autorización previa que exige el plan",
+        "service_description": "Hospitalización para rehabilitación después de un derrame cerebral",
+        "is_urgent": true
+      },
+      "relevant": [
+        "denial-strategies.md#Prior authorization denials",
+        "reason-codes.md#CO-197 authorization absent",
+        "appeal-rights.md#Medicaid managed care appeals and fair hearings",
+        "appeal-rights.md#Expedited appeals for urgent care"
+      ]
     }
   ]
 }

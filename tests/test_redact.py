@@ -28,39 +28,46 @@ NOT_NAMES = {
     "Dr",
 }
 
-word = st.from_regex(r"[A-Z][a-z]{2,10}", fullmatch=True).filter(lambda w: w not in NOT_NAMES)
+NAME_LABELS = [
+    "Patient",
+    "Patient Name",
+    "Member",
+    "Member Name",
+    "Subscriber",
+    "Insured",
+    "Enrollee",
+    "Beneficiary",
+    "Employee",
+    "Dependent",
+    "Policyholder",
+    "Paciente / Patient",
+    "Nombre / Member Name",
+]
+ID_LABELS = [
+    "Member ID",
+    "Subscriber ID",
+    "Employee ID",
+    "Enrollee ID",
+    "Medicaid ID",
+    "Medicare Number",
+    "Policy Number",
+    "Plan member number",
+    "Member No.",
+]
+LABELS = NAME_LABELS + ID_LABELS
+
+
+def is_name(w: str) -> bool:
+    """Not a word, or part of one, that the letter keeps: "Dat" would be found in "Date"."""
+    kept = letter(*NOT_NAMES, *LABELS, "We reviewed your claim.")
+    return w not in kept
+
+
+word = st.from_regex(r"[A-Z][a-z]{2,10}", fullmatch=True).filter(is_name)
 names = st.lists(word, min_size=1, max_size=3).map(" ".join)
-name_labels = st.sampled_from(
-    [
-        "Patient",
-        "Patient Name",
-        "Member",
-        "Member Name",
-        "Subscriber",
-        "Insured",
-        "Enrollee",
-        "Beneficiary",
-        "Employee",
-        "Dependent",
-        "Policyholder",
-        "Paciente / Patient",
-        "Nombre / Member Name",
-    ]
-)
+name_labels = st.sampled_from(NAME_LABELS)
 id_values = st.from_regex(r"[A-Z0-9]{2,4}(-[A-Z0-9]{2,5}){1,3}", fullmatch=True)
-id_labels = st.sampled_from(
-    [
-        "Member ID",
-        "Subscriber ID",
-        "Employee ID",
-        "Enrollee ID",
-        "Medicaid ID",
-        "Medicare Number",
-        "Policy Number",
-        "Plan member number",
-        "Member No.",
-    ]
-)
+id_labels = st.sampled_from(ID_LABELS)
 accounts = st.from_regex(r"[A-Z]{0,2}[0-9]{4,10}", fullmatch=True)
 account_labels = st.sampled_from(["Account Number", "Account #", "Patient Account No.", "Acct"])
 streets = st.builds(

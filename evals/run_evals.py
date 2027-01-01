@@ -6,10 +6,11 @@
     python evals/run_evals.py --client ollama --judge       # + rubric scores from a judge
 
 Cases in evals/expected.json carry a split: `dev` (the clean letters the pipeline was
-built against) or `test` (held-out messy layouts, never used for tuning). Scores are
-reported per split. `--judge` adds an LLM-as-judge rubric (see claimback/judge.py):
-a separate grader call scores each letter pass/fail on five criteria. Writes a JSON
-report to evals/results/<client>.json and prints a markdown table.
+built against), `test` (held-out messy layouts, never used for tuning) or `es` (letters
+in Spanish). Scores are reported per split. `--judge` adds an LLM-as-judge rubric (see
+claimback/judge.py): a separate grader call scores each letter pass/fail on five criteria.
+Writes a JSON report to evals/results/<client>.json (<client>_<split>.json for a single
+split) and prints a markdown table.
 """
 
 from __future__ import annotations
@@ -38,7 +39,7 @@ from claimback.judge import CRITERIA, judge_letter  # noqa: E402
 from claimback.pipeline import analyze  # noqa: E402
 from claimback.retrieve import Retriever  # noqa: E402
 
-SPLITS = ("dev", "test")
+SPLITS = ("dev", "test", "es")
 
 
 def block(rows: list[dict]) -> dict:
@@ -173,6 +174,8 @@ def main() -> int:
         "per_case": per_case,
     }
     name = f"{args.client}_judged_by_{args.judge}" if judge else args.client
+    if args.split != "all":  # never replace the full report with part of one
+        name += f"_{args.split}"
     out = ROOT / "evals" / "results" / f"{name}.json"
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
